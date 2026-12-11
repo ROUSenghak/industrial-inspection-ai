@@ -1,0 +1,60 @@
+{
+ "category": "bottle",
+ "device": "Tesla T4",
+ "n_bootstrap": 2000,
+ "models": {
+  "autoencoder": {
+   "image_auroc": 0.9262,
+   "image_ap": 0.9775,
+   "pixel_auroc": 0.8786,
+   "pixel_ap": 0.3975,
+   "image_auroc_per_defect": {
+    "broken_large": 0.9825,
+    "broken_small": 0.9909,
+    "contamination": 0.8048
+   },
+   "image_auroc_ci95": [
+    0.8659,
+    0.9714
+   ],
+   "image_ap_ci95": [
+    0.9584,
+    0.9915
+   ],
+   "fit_seconds": 145.8,
+   "inference_ms_per_image": 5.49,
+   "peak_fit_vram_mib": 523.2
+  },
+  "patchcore": {
+   "image_auroc": 1.0,
+   "image_ap": 1.0,
+   "pixel_auroc": 0.9869,
+   "pixel_ap": 0.768,
+   "image_auroc_per_defect": {
+    "broken_large": 1.0,
+    "broken_small": 1.0,
+    "contamination": 1.0
+   },
+   "image_auroc_ci95": [
+    1.0,
+    1.0
+   ],
+   "image_ap_ci95": [
+    1.0,
+    1.0
+   ],
+   "fit_seconds": 20.3,
+   "inference_ms_per_image": 25.21,
+   "peak_fit_vram_mib": 2101.0
+  }
+ },
+ "image_auroc_diff_patchcore_minus_ae_ci95": [
+  0.0286,
+  0.1341
+ ],
+ "coreset_check_calibration": {
+  "patch_ratio_median": 1.3882,
+  "patch_ratio_max": 36.1854,
+  "image_score_rank_correlation": 0.9665
+ }
+}

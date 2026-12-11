@@ -1,0 +1,24 @@
+# Base configuration shared by all phases. Phase-specific configs (autoencoder.yaml,
+# patchcore.yaml, ...) will be added when those phases start and may override these keys.
+
+seed: 42
+
+paths:
+  raw_data: data/raw/mvtec_ad          # MVTec AD extracted here (git-ignored)
+  processed_data: data/processed
+  splits: data/processed/splits        # split manifests (CSV of paths + labels; committed)
+  artifacts: artifacts                 # checkpoints, memory banks, indexes (git-ignored, synced to S3)
+  results: results                     # small metric summaries (committed)
+
+dataset:
+  name: mvtec_ad
+  categories: [bottle, metal_nut, transistor]
+  start_with: bottle
+  # Normal training images held out for validation / threshold calibration.
+  # The official test split is never used for training, tuning or thresholds.
+  calibration_fraction: 0.2
+
+compute:
+  device: auto        # auto | cuda | cpu
+  num_workers: 3      # DataLoader workers; container quota is 4 CPUs
+  deterministic: false

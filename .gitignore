@@ -1,0 +1,62 @@
+# --- Secrets: never commit ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials*.json
+secrets/
+
+# --- Data (MVTec AD license: no redistribution) ---
+data/raw/*
+data/processed/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+# Split manifests: file names and labels only (no image data), committed for reproducibility.
+!data/processed/splits/
+!data/processed/splits/*.csv
+*.tar.xz
+*.zip
+
+# --- Large artifacts: checkpoints, memory banks, indexes (synced to S3, not Git) ---
+artifacts/*
+!artifacts/.gitkeep
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.onnx
+*.npy
+*.npz
+*.faiss
+*.index
+
+# --- Results: small summaries (json/csv/md) ARE committed; heavy outputs are not ---
+results/**/*.png
+results/**/*.jpg
+results/**/figures/
+results/**/heatmaps/
+
+# --- Python / tooling ---
+.venv
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.ipynb_checkpoints/
+.cache/
+build/
+dist/
+
+# --- App runtime state (operator feedback / history may hold images) ---
+app/data/
+*.sqlite
+*.db
+
+# --- Editors / OS ---
+.vscode/*
+!.vscode/settings.json
+.idea/
+.DS_Store

@@ -1,0 +1,80 @@
+{
+  "category": "bottle",
+  "split_file": "data/processed/splits/bottle.csv",
+  "seed": 42,
+  "calibration_fraction": 0.2,
+  "counts": {
+    "calibration/good": 42,
+    "fit/good": 167,
+    "test/broken_large": 20,
+    "test/broken_small": 22,
+    "test/contamination": 21,
+    "test/good": 20
+  },
+  "image_size_px": [
+    900,
+    900
+  ],
+  "image_mode": "RGB",
+  "mask_values": [
+    0,
+    255
+  ],
+  "fit_channel_mean": [
+    0.5398,
+    0.5388,
+    0.5529
+  ],
+  "fit_channel_std": [
+    0.3651,
+    0.3652,
+    0.3483
+  ],
+  "defect_area_pct": {
+    "broken_large": {
+      "median": 11.867,
+      "min": 4.09,
+      "max": 27.419
+    },
+    "broken_small": {
+      "median": 2.437,
+      "min": 0.885,
+      "max": 8.061
+    },
+    "contamination": {
+      "median": 7.248,
+      "min": 0.576,
+      "max": 16.528
+    }
+  },
+  "min_defect_pixels_at_256": 375,
+  "min_cells_28": 12,
+  "test_defect_pixel_share_at_256_pct": 5.782,
+  "fit_epoch_load_seconds_3_workers": 2.75,
+  "fit_vs_calibration_max_ecdf_gap": 0.086,
+  "exact_pixel_duplicates": 0,
+  "closest_pair_rms_64px": {
+    "fit \u2194 fit": 0.0095,
+    "fit \u2194 calibration": 0.0183,
+    "fit \u2194 test": 0.0201,
+    "calibration \u2194 test": 0.0226
+  },
+  "defect_location": {
+    "broken_large": {
+      "radius median": 0.5977,
+      "share in high-variation zone": 0.2297,
+      "normal std at defect (median)": 0.0375
+    },
+    "broken_small": {
+      "radius median": 0.5671,
+      "share in high-variation zone": 0.1355,
+      "normal std at defect (median)": 0.0366
+    },
+    "contamination": {
+      "radius median": 0.3176,
+      "share in high-variation zone": 0.0159,
+      "normal std at defect (median)": 0.0086
+    }
+  },
+  "high_variation_zone_image_share": 0.1712
+}

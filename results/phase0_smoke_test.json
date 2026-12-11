@@ -1,0 +1,73 @@
+{
+  "torch": "2.15.0+cu134",
+  "torchvision": "0.29.2+cu134",
+  "cuda_build": "13.4",
+  "cpu_threads": 4,
+  "devices": {
+    "cpu": {
+      "training": {
+        "ok": true,
+        "loss_first": 0.04414,
+        "loss_last": 0.01084,
+        "params": 3835
+      },
+      "torchvision_ops": {
+        "ok": true,
+        "nms_keep": [
+          0,
+          2
+        ]
+      },
+      "determinism": {
+        "ok": true,
+        "deterministic_mode_diff": 0.0,
+        "default_mode_diff": 0.0
+      },
+      "throughput": {
+        "ok": true,
+        "n": 1024,
+        "fp32_tflops": 0.344,
+        "note": "rough; TF32 setting = default"
+      }
+    },
+    "cuda": {
+      "matmul_vs_cpu": {
+        "ok": true,
+        "max_abs_error_vs_cpu": 4.1961669921875e-05
+      },
+      "training": {
+        "ok": true,
+        "loss_first": 0.04827,
+        "loss_last": 0.01205,
+        "params": 3835
+      },
+      "torchvision_ops": {
+        "ok": true,
+        "nms_keep": [
+          0,
+          2
+        ]
+      },
+      "determinism": {
+        "ok": true,
+        "deterministic_mode_diff": 0.0,
+        "default_mode_diff": 5.960464477539063e-08
+      },
+      "throughput": {
+        "ok": true,
+        "n": 2048,
+        "fp32_tflops": 2.781,
+        "note": "rough; TF32 setting = default"
+      },
+      "autocast": {
+        "ok": true,
+        "dtype": "bfloat16"
+      },
+      "peak_memory": {
+        "ok": true,
+        "mib": 80.0
+      }
+    }
+  },
+  "all_passed": true
+}

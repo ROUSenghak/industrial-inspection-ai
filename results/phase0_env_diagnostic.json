@@ -1,0 +1,99 @@
+{
+  "system": {
+    "os": "Ubuntu 24.04.4 LTS",
+    "kernel": "6.12.107+deb13-amd64",
+    "machine": "x86_64"
+  },
+  "python": {
+    "version": "3.12.3",
+    "executable": "/home/onyxia/work/industrial-inspection-ai/.venv/bin/python",
+    "in_virtualenv": true,
+    "prefix": "/home/onyxia/work/industrial-inspection-ai/.venv"
+  },
+  "resources": {
+    "host_cpu_count": 104,
+    "container_cpu_limit": 4.0,
+    "container_memory_limit_gib": 16.0,
+    "container_memory_process_gib": 1.16,
+    "container_memory_file_cache_gib": 8.27,
+    "disks": {
+      "project_volume": {
+        "path": "/home/onyxia/work/industrial-inspection-ai",
+        "total_gib": 9.7,
+        "free_gib": 9.7
+      },
+      "home": {
+        "path": "/home/onyxia",
+        "total_gib": 6651.1,
+        "free_gib": 4664.8
+      }
+    }
+  },
+  "gpu": {
+    "nvidia_smi": true,
+    "gpus": [
+      {
+        "name": "NVIDIA A2",
+        "memory_total_mib": 15356,
+        "memory_used_mib": 0,
+        "driver": "615.71.09"
+      }
+    ],
+    "driver_max_cuda": "13.4"
+  },
+  "torch": {
+    "installed": true,
+    "version": "2.15.0+cu134",
+    "built_with_cuda": "13.4",
+    "cuda_available": true,
+    "cudnn": 92600,
+    "torchvision": "0.29.2+cu134",
+    "device": {
+      "name": "NVIDIA A2",
+      "compute_capability": "8.6",
+      "vram_total_gib": 14.66,
+      "vram_free_gib": 14.6,
+      "bf16_supported": true
+    },
+    "arch_list": [
+      "sm_75",
+      "sm_80",
+      "sm_86",
+      "sm_90",
+      "sm_100",
+      "sm_120"
+    ]
+  },
+  "git": {
+    "git": "git version 2.56.1",
+    "project_is_repo": true,
+    "branch": "main",
+    "uncommitted_changes": 17,
+    "identity_configured": false
+  },
+  "env": {
+    "credentials_present": {
+      "AWS_ACCESS_KEY_ID": "set",
+      "AWS_SECRET_ACCESS_KEY": "set",
+      "AWS_SESSION_TOKEN": "set",
+      "AWS_S3_ENDPOINT": "set",
+      "AWS_WORKING_DIRECTORY_PATH": "unset",
+      "VAULT_TOKEN": "set",
+      "GIT_PERSONAL_ACCESS_TOKEN": "unset",
+      "HF_TOKEN": "unset",
+      "OPENAI_API_KEY": "unset",
+      "ANTHROPIC_API_KEY": "unset",
+      "GOOGLE_API_KEY": "unset"
+    },
+    "paths": {
+      "UV_CACHE_DIR": "/home/onyxia/.cache/uv",
+      "HF_HOME": "/home/onyxia/.cache/huggingface",
+      "TORCH_HOME": "/home/onyxia/.cache/torch",
+      "INSPECTION_VENV": "/home/onyxia/.venvs/industrial-inspection-ai",
+      "VIRTUAL_ENV": null
+    }
+  },
+  "warnings": [
+    "S3 credentials present but no bucket path configured (AWS_WORKING_DIRECTORY_PATH empty)."
+  ]
+}

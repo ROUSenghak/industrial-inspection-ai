@@ -1,0 +1,15 @@
+# Phase B: PatchCore-style detector. Seed, paths and workers come from default.yaml.
+# All values follow the paper's defaults and were fixed before looking at test results;
+# the test set is used only to report.
+
+category: bottle
+image_size: 256                 # same input and evaluation resolution as the autoencoder
+
+model:
+  weights: IMAGENET1K_V1        # torchvision WideResNet-50-2; features from layer2 + layer3 (1536-d, 32x32 grid)
+  coreset_ratio: 0.1            # keep 10% of fit patches (paper reports 1%-25%)
+  projection_dim: 128           # random projection used only to pick the coreset
+
+score:
+  blur_sigma: 4.0               # Gaussian smoothing of the upsampled patch-distance map
+  # image score = max of the smoothed map (same rule as the autoencoder)

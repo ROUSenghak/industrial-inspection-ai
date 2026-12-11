@@ -1,0 +1,19 @@
+# Phase A: convolutional autoencoder baseline. Seed, paths and workers come from default.yaml.
+# All values were fixed before looking at test results; the test set is used only to report.
+
+category: bottle
+image_size: 256
+
+model:
+  channels: [32, 64, 128, 128, 128]   # 256 -> 8 after five stride-2 convs
+  latent_channels: 32                 # 8x8x32 code
+
+train:
+  epochs: 300
+  batch_size: 16
+  lr: 1.0e-3
+  deterministic: true                 # bit-reproducible on the same GPU type and software
+
+score:
+  blur_sigma: 4.0                     # Gaussian smoothing of the error map (pixels at 256x256)
+  # image score = max of the smoothed map
