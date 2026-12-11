@@ -67,6 +67,9 @@ User decision: stay on MVTec AD (bottle, then metal_nut and transistor). The goa
 - Not the paper's protocol (256 px, no re-weighting, 1536-d, no centre crop), so these are not comparable to published numbers.
 - Single seed; pixel metrics have no CI.
 
+### Git [verified]
+- First commit `66a8ac1` pushed to the public repo `github.com/ROUSenghak/industrial-inspection-ai` (54 files, 4.4 MB; data, weights, memory bank and `.env` excluded by `.gitignore`; secret scan of the staged files was clean). Push is over SSH with a write-enabled deploy key in `~/work/.ssh-keys/`.
+
 ### Next step
 Phase C, retrieval: global embeddings of `fit` images from the same frozen backbone and top-k normal references for any image. Then Phase E thresholds from the calibration scores saved in `results/phaseB_patchcore_bottle.json`.
 

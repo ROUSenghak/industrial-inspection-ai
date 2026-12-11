@@ -91,13 +91,14 @@ Metric definitions (to be expanded in `06_evaluation.ipynb`):
 | 2026-12-11 | PatchCore-style settings: WideResNet-50-2 (torchvision IMAGENET1K_V1), layer2+3, 3×3 averaging, 1536-d (no per-layer projection), 10% greedy coreset on a 128-d random projection, σ=4 | paper defaults, fixed before scoring the test set; the coreset was checked on calibration only (image-score rank correlation 0.97 with the full bank) |
 | 2026-12-11 | Same image score rule for every detector (max of the smoothed map); no PatchCore neighbourhood re-weighting | E1 then compares representations, not scoring rules |
 | 2026-12-11 | PatchCore-style is the main detector of the pipeline; the AE stays as the E1 baseline | bottle: +0.074 image AUROC (paired 95% CI 0.029–0.134), pixel AP 0.77 vs 0.40 |
+| 2026-12-11 | Public GitHub repo `ROUSenghak/industrial-inspection-ai`; SSH deploy key scoped to this repo; notebook outputs kept; commits use the GitHub noreply email | user decision (CV visibility); outputs are downscaled MVTec images, shared non-commercially with attribution under CC BY-NC-SA 4.0 |
 | 2026-12-11 | Notebook writing, figure and rigour rules in AGENTS.md; ECDFs as the default for small-sample distributions | user preference; no SciPy, and n = 20–42 per group is too small for smooth histograms or KDEs |
 | 2026-12-11 | Phase E thresholds are reported with the resolution of 42 calibration normals (about 2.4% FPR step) | measured in `01` §1; a 1% FPR target cannot be verified without about 300 normals |
 
 ## 7. Open decisions
 
 1. **S3 bucket and prefix** for persistent artifacts (needed before Day 3 checkpoints).
-2. **Git remote** (GitHub or GitLab) and whether to push; identity is set per repo, never globally.
+2. ~~Git remote~~: resolved 2026-12-11, public GitHub repo over SSH with a per-repo deploy key (see decision log).
 3. **Development anomaly protocol** (section 3): normal-only (default) or a dev/final-test split.
 4. **VLM choice** (Day 5): local open model vs API. API calls need explicit approval before any paid usage.
 5. ~~Dataset download~~: resolved 2026-12-11, per category (see decision log).

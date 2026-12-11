@@ -13,7 +13,7 @@ _Last updated: 2026-12-11 (night)_
 - **Next:** Phase C retrieval (reuse the frozen WideResNet backbone on `fit`), then Phase E thresholds from `calibration_image_scores` in the results JSONs. Optional: `02_autoencoder.ipynb`.
 - Data: `data/raw/mvtec_ad/bottle/`. Manifest `data/processed/splits/bottle.csv`: 167 fit / 42 calibration / 83 test (20 good, 63 defective).
 - Last check: pytest **31 passed, 1 skipped**; GPU now a **Tesla T4** (was A2 in Phase 0).
-- Git: repo on `main`, **no commits**, no identity configured. Remote `origin` = `git@github.com:ROUSenghak/industrial-inspection-ai.git` over SSH with a per-repo deploy key in `~/work/.ssh-keys/` (outside the repo, survives restarts; set via `core.sshCommand` in `.git/config`). Revoke it on GitHub under Settings → Deploy keys.
+- Git: **public** GitHub repo `ROUSenghak/industrial-inspection-ai`, first push 2026-12-11 (`main`, notebook outputs kept). Repo-local identity `ROU Senghak` with the GitHub noreply email (never the personal one). Remote `origin` = `git@github.com:ROUSenghak/industrial-inspection-ai.git` over SSH with a per-repo deploy key in `~/work/.ssh-keys/` (outside the repo, survives restarts; set via `core.sshCommand` in `.git/config`). Revoke it on GitHub under Settings → Deploy keys.
 
 ## Gotchas
 
@@ -31,6 +31,5 @@ _Last updated: 2026-12-11 (night)_
 ## Open decisions (need the user)
 
 1. S3 bucket/prefix for artifacts (`AWS_WORKING_DIRECTORY_PATH` is empty; S3 access not verified). Needed before Day 3 checkpoints.
-2. Git remote, and whether to push (and whether to strip notebook outputs, which embed dataset images, first).
-3. Dev anomaly protocol: normal-only calibration (default) vs a dev/final-test split of the test set.
-4. VLM: local open model vs API (paid usage needs explicit approval).
+2. Dev anomaly protocol: normal-only calibration (default) vs a dev/final-test split of the test set.
+3. VLM: local open model vs API (paid usage needs explicit approval).

@@ -44,7 +44,7 @@ bash scripts/setup_env.sh      # idempotent; rebuilds the venv from uv.lock (nee
 2. **No fabricated results.** Every number in docs, notebooks or `results/` must come from an actual run. Mark claims `[verified]`, `[assumption]`, `[decision]` or `[open]` as PROJECT_PLAN.md does. Don't claim published PatchCore benchmark numbers; call the implementation "PatchCore-style" unless the protocol matches the paper.
 3. **Data license** (MVTec AD, CC BY-NC-SA 4.0). Raw images are git-ignored and must never be pushed to public storage. Notebook outputs embed downscaled images: ask before pushing them to a public remote.
 4. **Secrets.** S3 credentials are injected as env vars; never print, log or commit their values (`tests/test_scripts.py` enforces this for the diagnostic). `.env` is git-ignored; `.env.example` holds names only.
-5. **Ask first** before: the first Git commit, adding a remote or pushing (identity is set per repo, never `git config --global`); any paid API usage (e.g. a VLM API); deleting data or artifacts.
+5. **Ask first** before: pushing to the public GitHub repo (identity is set per repo with the GitHub noreply email, never `git config --global`; never commit the personal email); any paid API usage (e.g. a VLM API); deleting data or artifacts.
 
 ## Conventions
 
