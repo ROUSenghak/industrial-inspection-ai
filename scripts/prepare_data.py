@@ -37,6 +37,9 @@ BASE_URL = "https://mvtec-datasets.com/datasets/mvtec_anomaly_detection"
 # MVTec does not publish checksums). A mismatch means the file changed or is corrupt.
 SHA256 = {
     "bottle": "726512129cb3b1f47d4f6cd7c7fc9170db7fc209132249c788fec06029cb5dc3",
+    # recorded on 2026-12-12
+    "metal_nut": "86e3c8e163ceb19146ad3ddc408e85cc34ae02e0da430e07a73bac6bbb48532a",
+    "transistor": "146b2166c35a1d0cf37ded091366ac01a50338b4ac704632f1239890eaca4449",
 }
 
 

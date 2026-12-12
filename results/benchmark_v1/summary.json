@@ -1,0 +1,388 @@
+{
+ "run": "benchmark_v1",
+ "protocol": "PROJECT_PLAN.md \u00a75.1",
+ "device": "Tesla T4",
+ "n_bootstrap": 2000,
+ "confirmatory": [
+  "metal_nut",
+  "transistor"
+ ],
+ "macro": {
+  "autoencoder": {
+   "all": {
+    "image_auroc": {
+     "value": 0.6981,
+     "ci95": [
+      0.6339,
+      0.7622
+     ]
+    },
+    "image_ap": {
+     "value": 0.8154,
+     "ci95": [
+      0.7734,
+      0.8624
+     ]
+    },
+    "pixel_auroc": {
+     "value": 0.8394,
+     "ci95": [
+      0.8265,
+      0.8532
+     ]
+    },
+    "pixel_ap": {
+     "value": 0.2997,
+     "ci95": [
+      0.2576,
+      0.3391
+     ]
+    }
+   },
+   "confirmatory": {
+    "image_auroc": {
+     "value": 0.5947,
+     "ci95": [
+      0.5027,
+      0.6851
+     ]
+    },
+    "image_ap": {
+     "value": 0.7374,
+     "ci95": [
+      0.6761,
+      0.807
+     ]
+    },
+    "pixel_auroc": {
+     "value": 0.8281,
+     "ci95": [
+      0.8129,
+      0.8452
+     ]
+    },
+    "pixel_ap": {
+     "value": 0.2837,
+     "ci95": [
+      0.2244,
+      0.3376
+     ]
+    }
+   }
+  },
+  "patchcore": {
+   "all": {
+    "image_auroc": {
+     "value": 0.9753,
+     "ci95": [
+      0.9549,
+      0.9906
+     ]
+    },
+    "image_ap": {
+     "value": 0.9499,
+     "ci95": [
+      0.9139,
+      0.9844
+     ]
+    },
+    "pixel_auroc": {
+     "value": 0.9825,
+     "ci95": [
+      0.9797,
+      0.9857
+     ]
+    },
+    "pixel_ap": {
+     "value": 0.7631,
+     "ci95": [
+      0.7109,
+      0.803
+     ]
+    }
+   },
+   "confirmatory": {
+    "image_auroc": {
+     "value": 0.9629,
+     "ci95": [
+      0.9324,
+      0.9859
+     ]
+    },
+    "image_ap": {
+     "value": 0.9248,
+     "ci95": [
+      0.8709,
+      0.9766
+     ]
+    },
+    "pixel_auroc": {
+     "value": 0.9803,
+     "ci95": [
+      0.9766,
+      0.9847
+     ]
+    },
+    "pixel_ap": {
+     "value": 0.7607,
+     "ci95": [
+      0.6872,
+      0.809
+     ]
+    }
+   }
+  }
+ },
+ "patchcore_minus_autoencoder": {
+  "bottle": {
+   "image_auroc": [
+    0.0373,
+    0.1611
+   ],
+   "image_ap": [
+    0.0114,
+    0.0496
+   ],
+   "pixel_auroc": [
+    0.1025,
+    0.1482
+   ],
+   "pixel_ap": [
+    0.3722,
+    0.5014
+   ]
+  },
+  "metal_nut": {
+   "image_auroc": [
+    0.3822,
+    0.6677
+   ],
+   "image_ap": [
+    0.1453,
+    0.277
+   ],
+   "pixel_auroc": [
+    0.1239,
+    0.1545
+   ],
+   "pixel_ap": [
+    0.4548,
+    0.5893
+   ]
+  },
+  "transistor": {
+   "image_auroc": [
+    0.0842,
+    0.3359
+   ],
+   "image_ap": [
+    0.0039,
+    0.3138
+   ],
+   "pixel_auroc": [
+    0.136,
+    0.1909
+   ],
+   "pixel_ap": [
+    0.3404,
+    0.4972
+   ]
+  },
+  "macro_confirmatory": {
+   "image_auroc": [
+    0.2713,
+    0.4656
+   ],
+   "image_ap": [
+    0.1003,
+    0.2709
+   ],
+   "pixel_auroc": [
+    0.1355,
+    0.1667
+   ],
+   "pixel_ap": [
+    0.419,
+    0.527
+   ]
+  }
+ },
+ "per_defect_image_auroc": {
+  "bottle/broken_large/autoencoder": {
+   "value": 0.9725,
+   "ci95": [
+    0.9224,
+    1.0
+   ],
+   "n": 20
+  },
+  "bottle/broken_large/patchcore": {
+   "value": 1.0,
+   "ci95": [
+    1.0,
+    1.0
+   ],
+   "n": 20
+  },
+  "bottle/broken_small/autoencoder": {
+   "value": 0.9773,
+   "ci95": [
+    0.9341,
+    1.0
+   ],
+   "n": 22
+  },
+  "bottle/broken_small/patchcore": {
+   "value": 1.0,
+   "ci95": [
+    1.0,
+    1.0
+   ],
+   "n": 22
+  },
+  "bottle/contamination/autoencoder": {
+   "value": 0.7643,
+   "ci95": [
+    0.6119,
+    0.9
+   ],
+   "n": 21
+  },
+  "bottle/contamination/patchcore": {
+   "value": 1.0,
+   "ci95": [
+    1.0,
+    1.0
+   ],
+   "n": 21
+  },
+  "metal_nut/bent/autoencoder": {
+   "value": 0.4309,
+   "ci95": [
+    0.2673,
+    0.6073
+   ],
+   "n": 25
+  },
+  "metal_nut/bent/patchcore": {
+   "value": 0.9964,
+   "ci95": [
+    0.9836,
+    1.0
+   ],
+   "n": 25
+  },
+  "metal_nut/color/autoencoder": {
+   "value": 0.4628,
+   "ci95": [
+    0.281,
+    0.6364
+   ],
+   "n": 22
+  },
+  "metal_nut/color/patchcore": {
+   "value": 0.9979,
+   "ci95": [
+    0.9876,
+    1.0
+   ],
+   "n": 22
+  },
+  "metal_nut/flip/autoencoder": {
+   "value": 0.6759,
+   "ci95": [
+    0.5,
+    0.834
+   ],
+   "n": 23
+  },
+  "metal_nut/flip/patchcore": {
+   "value": 1.0,
+   "ci95": [
+    1.0,
+    1.0
+   ],
+   "n": 23
+  },
+  "metal_nut/scratch/autoencoder": {
+   "value": 0.3142,
+   "ci95": [
+    0.166,
+    0.4783
+   ],
+   "n": 23
+  },
+  "metal_nut/scratch/patchcore": {
+   "value": 0.9941,
+   "ci95": [
+    0.9763,
+    1.0
+   ],
+   "n": 23
+  },
+  "transistor/bent_lead/autoencoder": {
+   "value": 0.7367,
+   "ci95": [
+    0.5567,
+    0.8934
+   ],
+   "n": 10
+  },
+  "transistor/bent_lead/patchcore": {
+   "value": 0.9417,
+   "ci95": [
+    0.8817,
+    0.99
+   ],
+   "n": 10
+  },
+  "transistor/cut_lead/autoencoder": {
+   "value": 0.8533,
+   "ci95": [
+    0.735,
+    0.9467
+   ],
+   "n": 10
+  },
+  "transistor/cut_lead/patchcore": {
+   "value": 0.9083,
+   "ci95": [
+    0.8283,
+    0.9733
+   ],
+   "n": 10
+  },
+  "transistor/damaged_case/autoencoder": {
+   "value": 0.5467,
+   "ci95": [
+    0.345,
+    0.735
+   ],
+   "n": 10
+  },
+  "transistor/damaged_case/patchcore": {
+   "value": 0.9383,
+   "ci95": [
+    0.87,
+    0.9867
+   ],
+   "n": 10
+  },
+  "transistor/misplaced/autoencoder": {
+   "value": 0.74,
+   "ci95": [
+    0.47,
+    0.9534
+   ],
+   "n": 10
+  },
+  "transistor/misplaced/patchcore": {
+   "value": 0.9267,
+   "ci95": [
+    0.8483,
+    0.9817
+   ],
+   "n": 10
+  }
+ }
+}

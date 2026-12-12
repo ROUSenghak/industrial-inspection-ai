@@ -1,7 +1,7 @@
 [project]
 name = "industrial-inspection-ai"
 version = "0.1.0"
-description = "Industrial visual inspection on MVTec AD: autoencoder and PatchCore anomaly detection, normal-reference retrieval, VLM-assisted reports, calibrated PASS / HUMAN REVIEW / REJECT decisions."
+description = "Industrial visual inspection on MVTec AD: autoencoder, PatchCore-style and PaDiM anomaly detection and localization, robustness analysis, conformal PASS / HUMAN REVIEW / REJECT decisions, Streamlit app."
 readme = "README.md"
 # Pinned to 3.12: widest wheel coverage for the CV / VLM ecosystem used in later phases.
 requires-python = ">=3.12,<3.13"

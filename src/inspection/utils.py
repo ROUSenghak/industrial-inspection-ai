@@ -44,3 +44,24 @@ def get_device(prefer: str = "auto") -> torch.device:
     if prefer == "auto":
         return torch.device("cuda" if torch.cuda.is_available() else "cpu")
     raise ValueError(f"Unknown device preference: {prefer!r}")
+
+
+def run_outputs(repo, base_cfg: dict, run: str, method: str, category: str, overwrite: bool = False) -> dict:
+    """Output paths of one run: results JSON, model artifact and test anomaly maps.
+
+    ``results/<run>/<method>_<category>.json`` and ``artifacts/<run>/{<method>,maps_<method>}_<category>.pt``.
+    Refuses to replace an existing results file unless ``overwrite`` is set, so a re-run never
+    silently replaces a reported result.
+    """
+    from pathlib import Path
+
+    repo = Path(repo)
+    res_dir, art_dir = repo / base_cfg["paths"]["results"] / run, repo / base_cfg["paths"]["artifacts"] / run
+    paths = {"results": res_dir / f"{method}_{category}.json",
+             "model": art_dir / f"{method}_{category}.pt",
+             "maps": art_dir / f"maps_{method}_{category}.pt"}
+    if paths["results"].exists() and not overwrite:
+        raise FileExistsError(f"{paths['results']} exists; pass --overwrite to replace it (or use another --run)")
+    res_dir.mkdir(parents=True, exist_ok=True)
+    art_dir.mkdir(parents=True, exist_ok=True)
+    return paths

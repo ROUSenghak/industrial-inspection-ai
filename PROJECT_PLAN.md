@@ -6,17 +6,24 @@ Labels used: **[verified]** measured or checked in this project · **[assumption
 
 ## 1. Objective
 
-Build a reproducible inspection system on MVTec AD that detects and localizes anomalies, retrieves normal references, produces VLM explanations grounded in visual evidence, and outputs PASS / HUMAN REVIEW / REJECT from calibrated thresholds, served in a Streamlit app.
+*Revised 2026-12-12 (user). The earlier objective included normal-reference retrieval, VLM explanations and an optional agent; they are now optional future extensions (§4.3).*
 
-Budget: 7 days, about 50 hours. Learning and a working, honest system take priority over research novelty.
+A reliable, reproducible computer vision system for industrial anomaly detection and quality control on MVTec AD that:
 
-Categories: **bottle** first (the whole pipeline is validated on it), then **metal_nut** and **transistor**.
+1. **detects** defective products with models fitted on normal images only, using three mechanisms: a CNN autoencoder trained from scratch (reconstruction), a PatchCore-style detector (nearest neighbour on pretrained features) and, time permitting, PaDiM (a Gaussian model of pretrained patch features);
+2. **localizes** defects with pixel anomaly maps;
+3. is **evaluated honestly** on three categories (bottle, metal_nut, transistor), with intervals, per-defect-type results and cost (time, memory, model size);
+4. is **stress-tested** under plausible acquisition changes (brightness, contrast, blur, small misalignment);
+5. turns scores into **PASS / HUMAN REVIEW / REJECT** with thresholds and conformal p-values calibrated on held-out normal images;
+6. is **served** in a simple Streamlit inspection application.
+
+This is a master's-level engineering project, not a research study. It has a budget of about one week from 2026-12-12. A finished, well-understood system takes priority over more methods. Every important choice is explained (problem, mechanism, learned parameters, hyperparameters, alternatives, evidence, limitations) in the notebooks and in the decision log (§6).
 
 ## 2. Environment constraints and their consequences
 
 | Resource | Value [verified, Phase 0] | Consequence |
 |---|---|---|
-| GPU | Varies between restarts: NVIDIA A2 (sm_86) in Phase 0, Tesla T4 (sm_75) since the Phase A run; both 15 GB VRAM, ~2.8 TFLOPS fp32 measured | Good enough for training a small AE and for PatchCore feature extraction. For VLMs: a ~3–8B model in fp16/bf16 or 4-bit; nothing larger (no native bf16 on the T4). Record the GPU with every timing. |
+| GPU | Varies between restarts: NVIDIA A2 (sm_86) in Phase 0, Tesla T4 (sm_75) since the Phase A run; both 15 GB VRAM, ~2.8 TFLOPS fp32 measured | Good enough for training a small AE and for PatchCore feature extraction. No native bf16 on the T4: use fp32 (or fp16) there. Record the GPU with every timing. |
 | CPU | 4-CPU quota (host shows 104 cores) | Set `OMP_NUM_THREADS=4` (done in `scripts/env.sh`). Use DataLoader `num_workers` ≤ 3. Use exact k-NN on GPU (torch) or FAISS-CPU with small banks. |
 | RAM | 16 GiB container limit | Memory banks must fit: subsample with a coreset; avoid holding all features in float64. |
 | Persistent disk | `~/work`: 9.8 GB | Keep only code, data and current artifacts here. Venv, uv cache and model weights live on the ephemeral container disk. |
@@ -32,46 +39,83 @@ Memory-bank sizing for PatchCore [verified, Phase B]: 167 `fit` images × 32×32
 Official MVTec AD splits per category: `train/good` (normal only), and `test/good` plus `test/<defect_type>` with ground-truth masks.
 
 - **[decision]** `train/good` is split once, with a fixed seed, into **fit** (80%) and **calibration** (20%). The split is saved as a file list under `data/processed/splits/` and committed as a small text or CSV file so it is reproducible.
-  - *fit*: AE training, PatchCore memory bank, retrieval index.
-  - *calibration*: AE early stopping and validation loss, the normal-score distribution used for thresholds.
-- **[decision]** The official **test** split and its masks are used **only** for final reporting (E1–E4). Never for training, thresholds, hyperparameters or prompt tuning.
-- **[decision]** The retrieval index contains only *fit* images (normal), never test images.
+  - *fit*: AE training, PatchCore memory bank, PaDiM Gaussian parameters, any retrieval index.
+  - *calibration*: the normal-score distribution used for thresholds and conformal p-values; AE validation loss for monitoring only. Since `benchmark_v1` no model selection uses it (the bottle baseline AE chose its epoch on it; see §6).
+- **[decision]** The official **test** split and its masks are used **only** for final reporting (E1–E4). Never for training, thresholds, hyperparameters or model selection.
+- **[decision]** Any retrieval index (optional extension) contains only *fit* images (normal), never test images.
 - **What normal-only calibration can and cannot estimate:** with only normal calibration images, we can estimate the **false-alarm rate** (normal parts flagged) for any threshold, e.g. choose τ so that P(score > τ | normal) ≈ 1%. We **cannot** estimate the **miss rate** (defective parts passed), because that requires defective examples. The miss rate is only measured on the test set and reported, never tuned.
-- **[open] Labeled development anomalies.** If the upper (REJECT) threshold or the VLM prompts need defective examples, the proposed protocol is to split each category's test set per defect type into a *dev* half and a *final-test* half with a fixed seed, use dev for tuning, and report only on final-test. Limitation: halves an already small test set (bottle has 63 defective and 20 normal test images [verified, Day 1]), so confidence intervals widen and the result is not comparable to published full-test numbers. Default if not decided: normal-only calibration, with no dev split.
+- **[open] Labeled development anomalies.** If the upper (REJECT) threshold or a later tuning step needs defective examples, the proposed protocol is to split each category's test set per defect type into a *dev* half and a *final-test* half with a fixed seed, use dev for tuning, and report only on final-test. Limitation: halves an already small test set (bottle has 63 defective and 20 normal test images [verified, Day 1]), so confidence intervals widen and the result is not comparable to published full-test numbers. Default if not decided: normal-only calibration, with no dev split.
 
-## 4. Phases and deliverables
+## 4. Roadmap
+
+### 4.1 Status of the work done before the revision (2026-12-11)
+
+| Item | Status | Where |
+|---|---|---|
+| Environment (SSP Cloud, T4/A2, uv lock, recovery script) | ✅ verified | PROGRESS.md, Phase 0 |
+| Bottle data, fit/calibration split, EDA | ✅ verified | `01_dataset_exploration.ipynb`, `data/processed/splits/bottle.csv` |
+| CNN autoencoder on bottle (then called Phase A) | ✅ image AUROC 0.926, pixel AUROC 0.879 | `results/phaseA_autoencoder_bottle.json`, `artifacts/autoencoder_bottle.pt` |
+| PatchCore-style on bottle and E1 (then called Phase B) | ✅ image AUROC 1.000, pixel AUROC 0.987 | `03_patchcore.ipynb`, `results/phaseB_patchcore_bottle.json`, `results/e1_bottle.json` |
+
+The `phaseA_`/`phaseB_` file names refer to the *old* phase letters. They are kept unchanged (03 reads them) and are referred to as the **bottle baseline runs**. They are never overwritten.
+
+### 4.2 Phases (revised 2026-12-12)
 
 | Phase | Day | Deliverable | Done when |
 |---|---|---|---|
-| 0. Environment | 1 | repo, locked env, diagnostics, smoke tests | ✅ verified (see PROGRESS.md) |
-| Data + EDA | 1 | download bottle; `src/inspection/data` (dataset class, split file, transforms); `01_dataset_exploration.ipynb` | split file committed; image/mask stats reported |
-| A. CNN autoencoder | 2 | `models/autoencoder.py`, train script, config; `02_autoencoder.ipynb` explaining architecture, loss, scores | ✅ bottle: image AUROC 0.926, pixel AUROC 0.879 (notebook pending) |
-| B. PatchCore | 3 | transparent implementation (pretrained WideResNet-50 layer2+3 features, local averaging, greedy coreset, k-NN scoring, upsampled and smoothed maps); `03_patchcore.ipynb` | ✅ bottle: image AUROC 1.000, pixel AUROC 0.987; E1 vs AE in `results/e1_bottle.json` |
-| C. Retrieval | 4 | image-level index (global embeddings of *fit* images, FAISS or sklearn); `04_visual_retrieval.ipynb` | top-k normal references returned for any test image |
-| E. Decision policy | 4 | two thresholds from calibration scores; coverage and workload analysis | E3 table |
-| D. VLM | 5 | model selection note (local vs API: VRAM, latency, license, cost); structured JSON report; image-only vs evidence-supported comparison; `05_multimodal_ai.ipynb` | E2 table on a small, manually reviewed sample |
-| F. App | 6 | Streamlit: category, upload, score, heatmap, crop, references, report, decision, feedback, history | runs end to end on bottle |
-| Extend + wrap-up | 7 | metal_nut, transistor; `06_evaluation.ipynb`; README results; demo | all results from real runs |
-| G. Agent (optional) | — | only if everything above is complete; must be compared to the deterministic pipeline | — |
+| **A. Consolidate** ✅ 2026-12-12 | 1 | audit of code/configs/notebooks/results; `02_autoencoder.ipynb` (tensor shapes, parameters, initialization, forward pass, loss, backprop and Adam, loss curves, reconstructions, anomaly maps, failure cases) on the actual bottle baseline | notebook executed end to end and reproduces the saved scores |
+| **B. Benchmark, 3 categories** ✅ 2026-12-12 | 1–2 | metal_nut and transistor data and manifests; scripts with `--category`, no-overwrite outputs, latency/memory/size measurements; 3 categories × {AE, PatchCore} with the frozen protocol (§5.1); `04_benchmark.ipynb` (short EDA of the new categories, metrics with CIs, paired differences, per defect type, macro averages, cost, qualitative maps) | all six runs from the frozen protocol; results in `results/benchmark_v1/` |
+| **C. PaDiM (time-boxed: 1 day)** | 3 | explanation of the method first; `models/padim.py` reusing the feature extractor and metrics; `05_padim.ipynb`; added to the benchmark with the same protocol | same metrics as B, or a documented decision to stop |
+| **E. Calibration and decisions** | 4 | `inspection/decision/`: empirical thresholds, split-conformal p-values, PASS / REVIEW / REJECT policy; `06_calibration.ipynb` (FPR resolution, uncertainty from small calibration sets, coverage vs review workload, test-set FNR/FPR as reporting only) | E3 table per category and method |
+| **D. Robustness** | 5 | predefined transforms (§5.3); paired original vs transformed analysis at the *calibrated* thresholds; `07_robustness.ipynb` | E2 table and failure gallery |
+| **F. Application** | 6 | Streamlit app on top of `inspection` modules (preprocess → model → decision → visualization); loads saved artifacts; upload or example images, category and model selection, score, decision, heatmap, suspicious regions, detector comparison, history and feedback, timing | runs end to end on the three categories |
+| **Wrap-up** | 7 | README results section, final docs, demo script | every number traceable to a results file |
 
-**Simplification policy:** the PatchCore implementation will be educational and labeled "PatchCore-style" unless the protocol matches the paper (backbone, layers, resolution 224 vs 256/320, coreset ratio, k). Published benchmark numbers are not claimed.
+**[decision] E before D** (recommended, 2026-12-12): Phase D measures false alarms and missed defects "at consistent thresholds". Those thresholds are what Phase E defines, so doing E first avoids an ad-hoc threshold in D. The user can reverse this; nothing earlier depends on it.
 
-**Scope cuts if time runs short, in this order:** the agent (G), then transistor, then the metal_nut VLM evaluation, then app polish. Never cut: data protocol, real measured metrics, honest limitations.
+**Scope cuts if time runs short, in this order:** PaDiM (C) → robustness on all three categories (keep one) → app polish (history, comparison view). Never cut: data protocol, measured results, honest limitations.
 
-## 5. Experiments
+### 4.3 Optional future extensions (not scheduled)
+
+Normal-reference retrieval in the app (reuse the frozen backbone on `fit` images; only if it helps the operator); VLM-generated explanations grounded in the map; an agentic workflow. The empty `retrieval` and `multimodal` packages stay as placeholders.
+
+**Simplification policy:** the PatchCore implementation is labeled "PatchCore-style" (256 px, no centre crop, 1536-d features without per-layer projection, no re-weighting), so published numbers are not claimed. The same applies to PaDiM: any departure from the original (backbone, layers, random dimension selection, resolution) is listed next to its results.
+
+## 5. Experiments and protocol
+
+### 5.1 Benchmark protocol `benchmark_v1` [decision, frozen 2026-12-12, before any metal_nut or transistor score was computed]
+
+- **Categories and models:** bottle, metal_nut, transistor; one model per category and method, fitted on that category's `fit` images. This is *category-specific fitting*, not zero-shot generalization.
+- **Preprocessing:** 256×256, bilinear + antialias, no crop; masks nearest. AE inputs in [0, 1]; PatchCore inputs ImageNet-standardized.
+- **Autoencoder:** Phase A architecture and optimizer (5 stride-2 convs, 8×8×32 code; Adam 1e-3, batch 16, 300 epochs, deterministic), with two changes from the bottle baseline (§6): **cosine decay of the learning rate to 0** over the 300 epochs, and **checkpoint = final epoch** (the baseline kept the best calibration epoch with a constant learning rate). Calibration MSE is logged for the learning curves only and drives no decision.
+- **PatchCore-style:** the bottle baseline settings (WideResNet-50-2 layer2+3, 3×3 averaging, 10% greedy coreset on a 128-d projection, seed 42).
+- **Scores:** squared error (AE) or NN distance (PatchCore) per pixel, Gaussian σ = 4 px, image score = max of the map.
+- **Metrics:** image AUROC and AP with 95% stratified bootstrap CIs (2,000 resamples, image-level, same resamples for paired model differences); pixel AUROC and AP with image-level bootstrap CIs; image AUROC per defect type vs the category's normal test images; macro averages over categories (equal weight). Cost: fit time, inference ms/image at batch 16, single-image latency (p50/p95 over 100 calls after warm-up, preprocessed tensor in, map out on CPU), peak GPU memory during fit and inference, model size (AE parameters and checkpoint; PatchCore bank plus the backbone parameters it uses). The GPU name is recorded with every timing.
+- **Status of each category:** bottle test results were already seen and influenced the choice of PatchCore as the main detector, so bottle is **development/exploratory**. metal_nut and transistor are **confirmatory**: their configurations are fixed above, and their results are reported as they come out. Macro averages are given over all three categories and over the two confirmatory ones.
+- **Changes after seeing results** create a new protocol version (`benchmark_v2`, …), reported separately, never replacing v1. Any tuning needs a development protocol that does not use the test set (§3).
+
+### 5.2 Experiment list
 
 | ID | Question | Metrics |
 |---|---|---|
-| E1 | AE vs PatchCore | image AUROC, pixel AUROC, AP (image), training and inference time, VRAM |
-| E2 | VLM on image only vs VLM with map, crop and normal reference | defect-type correctness, location correctness, hallucination rate (defect claimed on normal images), abstention rate; manual rubric on a fixed small sample |
-| E3 | Binary threshold vs PASS/REVIEW/REJECT | FNR, FPR, precision, recall, F1 (binary); automatic coverage, review rate, and error rates among automatic decisions (three-way) |
-| E4 | Efficiency and failure cases | latency per image (p50/p95), peak VRAM, API cost if any; qualitative gallery of failures |
+| E1 | How do reconstruction (AE), nearest-neighbour (PatchCore) and distribution-based (PaDiM) detectors compare across three categories? | image/pixel AUROC and AP with CIs, per defect type, paired differences, macro averages; fit time, latency, GPU memory, model size |
+| E2 | Do the detectors stay reliable under plausible acquisition changes? | per transform: change in normal and defective scores (paired), FPR and FNR at the calibrated threshold, pixel AUROC/AP with transformed masks |
+| E3 | What do calibrated thresholds and a three-way policy deliver? | FPR on calibration (with its uncertainty) and on test normals; FNR on test defects (reporting only); automatic coverage, review rate, error rates among automatic decisions |
+| E4 | Failure cases and efficiency in the app | qualitative gallery; end-to-end latency per image in the app |
 
-Metric definitions (to be expanded in `06_evaluation.ipynb`):
-- **AUROC:** probability that a random defective sample scores higher than a random normal one. Threshold-free ranking quality. *Pixel AUROC* applies the same idea to pixels, using the ground-truth masks.
+*E1 on bottle (2026-12-11) is the bottle part of E1. E2 was "VLM with/without evidence" before the revision.*
+
+### 5.3 Robustness transforms (to be finalized at the start of Phase D, before running)
+
+Plausible, mild changes of a fixed inspection station: brightness ×0.8 / ×1.2 (illumination drift), contrast ×0.8 / ×1.2, Gaussian blur σ = 1–2 px at 256 px (slight defocus), rotation ±5° and translation ±8 px (fixture misalignment), with masks transformed identically for geometric changes. Each transformed image is paired with its original (paired differences, no new independent samples).
+
+### 5.4 Metric definitions
+
+- **AUROC:** probability that a random defective sample scores higher than a random normal one; threshold-free ranking quality. *Pixel AUROC* applies the same idea to pixels, using the ground-truth masks.
 - **AP (average precision):** area under the precision-recall curve. More informative than AUROC when positives are rare, as defective pixels are.
 - **FNR:** missed defects / all defects. **FPR:** false alarms / all normal parts.
 - **Coverage:** share of parts decided automatically (PASS or REJECT). **Review rate** = 1 − coverage = human workload.
+- **Conformal p-value** of a test score *s* against *n* calibration normals: p = (1 + #{calibration scores ≥ s}) / (n + 1). Under exchangeability with the calibration normals, P(p ≤ α | normal) ≤ α. It is **not** a probability that the part is defective.
 
 ## 6. Decision log
 
@@ -95,17 +139,30 @@ Metric definitions (to be expanded in `06_evaluation.ipynb`):
 | 2026-12-11 | Notebook writing, figure and rigour rules in AGENTS.md; ECDFs as the default for small-sample distributions | user preference; no SciPy, and n = 20–42 per group is too small for smooth histograms or KDEs |
 | 2026-12-11 | Phase E thresholds are reported with the resolution of 42 calibration normals (about 2.4% FPR step) | measured in `01` §1; a 1% FPR target cannot be verified without about 300 normals |
 
+| 2026-12-12 | Scope revised: three detectors (AE, PatchCore-style, PaDiM time-boxed), robustness, conformal calibration, Streamlit app; retrieval, VLM and agent become optional extensions | user decision; a finished, well-understood system matters more than the number of technologies |
+| 2026-12-12 | metal_nut and transistor downloaded per category with the same manifest rule (seed 42, 20%): metal_nut 176 fit / 44 cal / 115 test (22 good); transistor 170 / 43 / 100 (60 good, 10 per defect type) | same protocol as bottle; SHA-256 recorded in `scripts/prepare_data.py` |
+| 2026-12-12 | `benchmark_v1` protocol frozen before scoring the new categories (§5.1); bottle is development, metal_nut and transistor confirmatory | bottle's test results already influenced the choice of PatchCore |
+| 2026-12-12 | AE in the benchmark: **cosine learning-rate decay to 0 and the final epoch (300)**, instead of a constant rate and the best calibration epoch | selecting by calibration MSE makes the calibration scores depend on the selection, which breaks the exchangeability that split-conformal p-values need (Phase E). The final epoch of a constant-rate run is not a fix: `02` §6 shows epoch-to-epoch fluctuations of about 3% (fit) with spikes up to +45%, and the bottle baseline's epoch 300 is +22.7% above its best calibration MSE. Annealing the rate removes the fluctuation, so the last iterate is well defined without calibration data (standard practice; based on theory and the fit curve, not on any test result). Alternative rejected: a separate selection split, which would take 20% of the 167–176 fit images. Limitations: 300 epochs is not tuned per category; the bottle AE was still improving at 300 |
+| 2026-12-12 | Run outputs go to `results/<run>/` and `artifacts/<run>/`; scripts refuse to overwrite an existing result | earlier scripts wrote fixed paths and a re-run would silently replace the bottle baseline |
+| 2026-12-12 | Pixel AUROC/AP CIs by image-level bootstrap over binned pixel counts | exact pixel AUROC over ~7M pixels takes about 1 s, too slow for 2,000 resamples. Binning is checked against the exact value in the tests |
+| 2026-12-12 | PatchCore-style confirmed as the main detector on the two confirmatory categories | `benchmark_v1`: macro image AUROC 0.963 [0.932, 0.986] vs AE 0.595; every paired difference excludes zero (`results/benchmark_v1/summary.json`) |
+| 2026-12-12 | The AE stays in the project as the from-scratch baseline and teaching model (`02`), not as a deployable detector | at chance on metal_nut (0.470 [0.329, 0.614]); weak on transistor (0.719). It remains selectable in the app for comparison only |
+| 2026-12-12 | Score-on-defect rate (map maximum within 8 px of the mask) reported next to AUROC | explains failures that AUROC hides: AE on bottle contamination 52%, AE on metal_nut 61% with chance-level AUROC |
+
 ## 7. Open decisions
 
-1. **S3 bucket and prefix** for persistent artifacts (needed before Day 3 checkpoints).
+1. **S3 bucket and prefix** for persistent artifacts. `AWS_WORKING_DIRECTORY_PATH` is still empty (checked 2026-12-12). Every artifact can be regenerated deterministically from code, data and manifests in minutes, so this is a convenience, not a blocker. Artifacts on `~/work` survive restarts but not service deletion.
 2. ~~Git remote~~: resolved 2026-12-11, public GitHub repo over SSH with a per-repo deploy key (see decision log).
-3. **Development anomaly protocol** (section 3): normal-only (default) or a dev/final-test split.
-4. **VLM choice** (Day 5): local open model vs API. API calls need explicit approval before any paid usage.
+3. **Development anomaly protocol** (§3): normal-only (default). Phase B and E need none. Revisit only if PaDiM or the REJECT threshold needs labeled anomalies.
+4. ~~VLM choice~~: out of scope since 2026-12-12 (optional future extension).
 5. ~~Dataset download~~: resolved 2026-12-11, per category (see decision log).
+6. **Order of Phases D and E**: E first is recommended (§4.2); confirm or reverse.
 
 ## 8. Risks
 
 - **Session loss:** mitigated by the lockfile, `setup_env.sh`, Git and S3 sync.
 - **S3 session tokens are temporary:** refresh credentials from the Onyxia account page (or restart the service) if access starts failing.
 - **Small test sets:** report confidence intervals or bootstrap estimates where useful; avoid over-interpreting small differences.
-- **VLM hallucination:** structured output with an explicit "insufficient evidence" option; the score-based policy stays authoritative.
+- **Saturated metrics:** bottle is already perfectly ranked by PatchCore; metal_nut and transistor (and robustness) are where differences can show.
+- **Distribution shift:** normal-only calibration says nothing about missed defects or about images from a changed station; Phase D measures a few plausible shifts, and the app must not claim guarantees beyond the calibration assumptions.
+- **Time:** PaDiM is time-boxed to one day; the cut order is in §4.2.

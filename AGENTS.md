@@ -15,7 +15,7 @@ At the start of a session: read MEMORY.md, then the latest PROGRESS.md entry and
 
 ## Project in one paragraph
 
-Industrial visual inspection on MVTec AD (bottle first, then metal_nut and transistor): anomaly detection fitted on normal images only (CNN autoencoder, PatchCore-style), pixel anomaly maps, retrieval of normal reference images, VLM explanations grounded in that evidence, and PASS / HUMAN REVIEW / REJECT from thresholds calibrated without the test set, served in a Streamlit app. The anomaly scores and calibrated policy decide; the VLM only supports. Python package: `src/inspection/`: `data` (MVTec indexing, split, dataset, `load_subset` to cache a subset as tensors), `models/autoencoder.py` (also `gaussian_smooth`, `image_score` shared by all models), `models/patchcore.py`, `evaluation/metrics.py` (NumPy AUROC/AP with sklearn definitions, `evaluate` for the standard metric set, `bootstrap_indices` for paired, stratified CIs; sklearn is not installed). `retrieval`, `multimodal` and `decision` are empty stubs.
+Industrial visual inspection on MVTec AD (bottle, metal_nut, transistor; scope revised 2026-12-12): anomaly detection fitted on normal images only with three mechanisms (CNN autoencoder trained from scratch, PatchCore-style nearest neighbour on pretrained features, PaDiM time-boxed), pixel anomaly maps, a benchmark with intervals and cost, a robustness study under acquisition changes, PASS / HUMAN REVIEW / REJECT from empirical thresholds and split-conformal p-values calibrated on held-out normals, and a Streamlit app. Retrieval, VLMs and agents are optional future extensions. Python package: `src/inspection/`: `data` (MVTec indexing, split, dataset, `load_subset` to cache a subset as tensors), `models/autoencoder.py` (also `gaussian_smooth`, `image_score` shared by all models), `models/patchcore.py`, `evaluation/metrics.py` (NumPy AUROC/AP with sklearn definitions, `evaluate` for the standard metric set, `bootstrap_indices` for paired, stratified CIs, binned pixel metrics for pixel-level bootstrap; sklearn is not installed), `evaluation/profiling.py` (latency, peak GPU memory, sizes), `utils.run_outputs` (per-run output paths, no silent overwrite). `decision` is next (Phase E); `retrieval` and `multimodal` are placeholder stubs.
 
 ## Environment (SSP Cloud / Onyxia, 15 GB NVIDIA GPU, 4-CPU quota, 16 GiB RAM)
 
@@ -25,8 +25,8 @@ The GPU model can change between restarts (Phase 0: A2, sm_86; 2026-12-11 later:
 cd ~/work/industrial-inspection-ai
 source scripts/env.sh          # every new shell: caches off the small volume, OMP_NUM_THREADS = CPU quota
 bash scripts/setup_env.sh      # idempotent; rebuilds the venv from uv.lock (needed after any restart)
-.venv/bin/python -m pytest -q  # expected on the GPU machine: 31 passed, 1 skipped
-.venv/bin/python scripts/prepare_data.py --category bottle --download   # only if data/raw is empty
+.venv/bin/python -m pytest -q  # expected on the GPU machine: 37 passed, 1 skipped
+for c in bottle metal_nut transistor; do .venv/bin/python scripts/prepare_data.py --category $c --download; done   # only if data/raw is empty
 ```
 
 - Only `~/work` persists across restarts (9.8 GB). The venv lives at `~/.venvs/industrial-inspection-ai` (`.venv` is a symlink) and caches in `~/.cache`; both vanish on restart. Never put the venv, uv cache or model weights on `~/work`.
@@ -37,10 +37,11 @@ bash scripts/setup_env.sh      # idempotent; rebuilds the venv from uv.lock (nee
   Python is pinned to 3.12; torch/torchvision come from the `pytorch-cu134` index.
 - DataLoader `num_workers` ≤ 3.
 - Metrics: use `inspection.evaluation.metrics` (`evaluate`, `auroc`, `average_precision`) for every model, so comparisons share one definition. Model scripts save per-image calibration and test scores in their `results/` JSON for CIs and Phase E.
+- Runs: model scripts take `--category` and `--run`, and write `results/<run>/<method>_<category>.json` plus `artifacts/<run>/{<method>,maps_<method>}_<category>.pt`. They refuse to replace an existing results file without `--overwrite`. A changed protocol gets a new run name (`benchmark_v2`, …); never overwrite a reported run. The 2026-12-11 bottle baseline files (`results/phaseA_*`, `phaseB_*`, `e1_bottle.json`, `artifacts/{autoencoder,patchcore}_bottle.pt`) keep their old names.
 
 ## Rules that must not be broken
 
-1. **Data protocol** (PROJECT_PLAN.md §3). `train/good` is split into `fit` / `calibration` by the committed manifest `data/processed/splits/<category>.csv` (seed 42, fraction 0.2). The official **test** split is for final reporting only: never for training, thresholds, hyperparameters, prompt tuning or the retrieval index. Read splits via `inspection.data.read_manifest` (it runs `check_manifest`). Don't regenerate a manifest with `--force` without the user's approval.
+1. **Data protocol** (PROJECT_PLAN.md §3). `train/good` is split into `fit` / `calibration` by the committed manifest `data/processed/splits/<category>.csv` (seed 42, fraction 0.2). The official **test** split is for final reporting only: never for training, thresholds, hyperparameters, model selection or any retrieval index. Read splits via `inspection.data.read_manifest` (it runs `check_manifest`). Don't regenerate a manifest with `--force` without the user's approval.
 2. **No fabricated results.** Every number in docs, notebooks or `results/` must come from an actual run. Mark claims `[verified]`, `[assumption]`, `[decision]` or `[open]` as PROJECT_PLAN.md does. Don't claim published PatchCore benchmark numbers; call the implementation "PatchCore-style" unless the protocol matches the paper.
 3. **Data license** (MVTec AD, CC BY-NC-SA 4.0). Raw images are git-ignored and must never be pushed to public storage. Notebook outputs embed downscaled images: ask before pushing them to a public remote.
 4. **Secrets.** S3 credentials are injected as env vars; never print, log or commit their values (`tests/test_scripts.py` enforces this for the diagnostic). `.env` is git-ignored; `.env.example` holds names only.

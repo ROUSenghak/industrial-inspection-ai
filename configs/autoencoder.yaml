@@ -1,6 +1,11 @@
-# Phase A: convolutional autoencoder baseline. Seed, paths and workers come from default.yaml.
-# All values were fixed before looking at test results; the test set is used only to report.
+# Convolutional autoencoder, protocol benchmark_v1 (PROJECT_PLAN.md §5.1, frozen 2026-12-12 before
+# metal_nut and transistor were scored). Seed, paths and workers come from default.yaml.
+# The category is a default; override it with --category. The test set is used only to report.
+#
+# The bottle baseline of 2026-12-11 (results/phaseA_autoencoder_bottle.json) used the same values
+# except lr_schedule: constant and checkpoint: best_calibration (the defaults when the keys are absent).
 
+run: benchmark_v1                     # outputs: results/benchmark_v1/, artifacts/benchmark_v1/
 category: bottle
 image_size: 256
 
@@ -12,6 +17,8 @@ train:
   epochs: 300
   batch_size: 16
   lr: 1.0e-3
+  lr_schedule: cosine                 # decays to 0 at the last epoch, so the final weights are stable (02 §6)
+  checkpoint: final                   # calibration images play no part in model selection (Phase E)
   deterministic: true                 # bit-reproducible on the same GPU type and software
 
 score:

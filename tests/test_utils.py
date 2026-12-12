@@ -40,3 +40,15 @@ def test_get_device_rejects_unknown() -> None:
 def test_get_device_cuda_raises_without_gpu() -> None:
     with pytest.raises(RuntimeError):
         get_device("cuda")
+
+
+def test_run_outputs_refuses_to_overwrite(tmp_path) -> None:
+    from inspection.utils import run_outputs
+
+    base = {"paths": {"results": "results", "artifacts": "artifacts"}}
+    p = run_outputs(tmp_path, base, "r1", "autoencoder", "bottle")
+    assert p["results"] == tmp_path / "results" / "r1" / "autoencoder_bottle.json"
+    p["results"].write_text("{}")
+    with pytest.raises(FileExistsError):
+        run_outputs(tmp_path, base, "r1", "autoencoder", "bottle")
+    assert run_outputs(tmp_path, base, "r1", "autoencoder", "bottle", overwrite=True)["maps"].name == "maps_autoencoder_bottle.pt"

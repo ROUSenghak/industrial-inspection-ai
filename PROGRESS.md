@@ -4,28 +4,80 @@ Current state of the project, newest first. Each entry records what was done, wh
 
 ## Status
 
+Phases follow the roadmap revised on 2026-12-12 (PROJECT_PLAN.md §4.2). Earlier entries below use the old letters (A = autoencoder, B = PatchCore).
+
 | Phase | Status |
 |---|---|
-| 0. Environment and project setup | ✅ complete and verified (2026-12-11) |
-| Data + EDA (bottle) | ✅ complete and verified (2026-12-11; leakage, defect-location and sample-size checks added that night) |
-| A. CNN autoencoder | ✅ baseline trained and evaluated on bottle (2026-12-11); notebook not written |
-| B. PatchCore | ✅ PatchCore-style on bottle, E1 vs AE, `03_patchcore.ipynb` (2026-12-11) |
-| Extension categories (metal_nut, transistor) | after Phase F (plan Day 7) |
-| C. Retrieval | ⏭ next |
-| D. VLM | not started |
-| E. Decision policy | not started |
+| Environment, bottle data + EDA, AE and PatchCore-style on bottle (pre-revision) | ✅ complete and verified (2026-12-11) |
+| A. Consolidate (audit, `02_autoencoder.ipynb`) | ✅ complete and verified (2026-12-12) |
+| B. Benchmark, 3 categories (`benchmark_v1`, `04_benchmark.ipynb`) | ✅ complete and verified (2026-12-12) |
+| C. PaDiM (time-boxed) | ⏭ next |
+| E. Calibration and decisions | not started (recommended before D) |
+| D. Robustness | not started |
 | F. Streamlit app | not started |
-| G. Agent (optional) | not started |
 
 ## How to resume in a new session
 
 ```bash
 cd ~/work/industrial-inspection-ai
 source scripts/env.sh && bash scripts/setup_env.sh
-.venv/bin/python scripts/prepare_data.py --category bottle --download   # if data/raw is empty
-.venv/bin/python -m pytest -q          # expect: 31 passed, 1 skipped (on GPU machine)
+for c in bottle metal_nut transistor; do .venv/bin/python scripts/prepare_data.py --category $c --download; done   # if data/raw is empty
+.venv/bin/python -m pytest -q          # expect: 37 passed, 1 skipped (on GPU machine)
 ```
 Then read the latest entry below and its "Next step".
+
+---
+
+## 2026-12-12: Scope revision, audit, Phase A (02 notebook) and Phase B (benchmark on three categories)
+
+User decision: new direction. The project now centres on three anomaly-detection mechanisms, robustness, statistical calibration and an app. Retrieval, VLMs and agents become optional extensions. PROJECT_PLAN.md §1, §4, §5 and §7 were rewritten; §2, §3, the decision log and the risks were kept.
+
+### Audit of the existing work [verified]
+- After a container restart the venv was rebuilt (`setup_env.sh`); still a **Tesla T4**; pytest 31 passed, 1 skipped before any change.
+- Code, configs, notebooks and results were consistent: `03` asserts that it reproduces the script scores.
+- Issues found and handled: (1) scripts hard-wired `category: bottle` and wrote fixed paths, so a re-run would silently replace the baseline → `--category`, `--run`, `results/<run>/`, `artifacts/<run>/`, refusal to overwrite; (2) the AE checkpoint was selected on calibration MSE, which breaks conformal exchangeability → new rule (below); (3) only batch-16 throughput was recorded → single-image latency, inference memory and model size added (`evaluation/profiling.py`); (4) pixel metrics had no intervals → binned image-level bootstrap (`metrics.pixel_histograms`, `bootstrap_pixel_metrics`); (5) old phase letters and VLM/retrieval promises in README, AGENTS.md and `pyproject.toml` → updated; (6) the Phase A entry below lists 142 s / 5.3 ms from the first run, while the JSON and E1 hold the re-run's 145.8 s / 5.49 ms (historical, harmless).
+- **Regression check:** the refactored AE script with the baseline settings reproduced `results/phaseA_autoencoder_bottle.json` (same metrics, test scores and selected epoch; history equal to rounding, 1e-7). The PatchCore bottle run of `benchmark_v1` is bit-identical to the baseline. The temporary verification folder was deleted.
+
+### Phase A: `notebooks/02_autoencoder.ipynb` [verified; executed end to end in 24 s, reproduces the saved calibration and test scores and the logged calibration MSE]
+Analyses the bottle baseline checkpoint without retraining: tensor shapes and parameters, latent code, initialization, loss references, gradients and Adam, curves, reconstructions, maps, failure mechanisms, a table of choices and their basis. Findings:
+- **1,388,515 parameters** (encoder 694,272, decoder 694,243), 96× compression; each 8×8 code cell sees a 94×94-px window and, measured in float64, controls exactly a 94×94-px output region. At a fixed position the code varies across images with only 0.15 of its total spread: it mostly encodes position.
+- **Initialization:** PyTorch's default shrinks activations (input std 0.36 → code std 0.054; untrained output 0.512 ± 0.019, i.e. no better than the mean colour, MSE 0.1308 vs 0.1300). PyTorch computes fan_in for `ConvTranspose2d` as 2,048 where each output receives 512 inputs.
+- **Vanishing gradients at init:** median |g| 4.9e-10; fewer than 0.5% of encoder weights have |g| > Adam's ε = 1e-8. The first Adam step follows η|g|/(|g|+ε) (checked to 7.5e-6·η); the median parameter moves 0.046·η. Training recovered within 50 epochs.
+- **Loss references (calibration):** mean `fit` image 0.00183 (27.4 dB); trained AE 0.00055 (32.6 dB).
+- **Curves:** not converged and noisy at constant lr: fit MSE changes about 2.8% per epoch (spikes up to +45%); epoch 300 is +22.7% above the best calibration epoch. *Correction:* an earlier draft of the decision log assumed "last epoch ≈ best epoch"; the measurement contradicted it.
+- **Failure mechanism:** normal error follows normal variation (correlation 0.57 with the `fit` std, 0.03 with edge strength), i.e. specular highlights, not edges in general. Contamination is visible in the error map (median contrast 4.0) but the map maximum lies on it in only 52% of images: faint defects lose the max to normal highlights.
+
+### Phase B: benchmark_v1 [verified; protocol frozen in PROJECT_PLAN.md §5.1 before metal_nut and transistor were scored; test used only for reporting]
+- Data: metal_nut (176 fit / 44 cal / 22 + 93 test) and transistor (170 / 43 / 60 + 40, 10 per defect type) downloaded per category, SHA-256 recorded, manifests with the same rule. They are committed.
+- **AE protocol change** (decision log): cosine lr decay to 0 and the final epoch, so calibration plays no part in selection.
+- Runs: `results/benchmark_v1/{autoencoder,patchcore}_{bottle,metal_nut,transistor}.json`, artifacts in `artifacts/benchmark_v1/` (473 MB incl. test maps). `notebooks/04_benchmark.ipynb` (executed, 52 s) and `results/benchmark_v1/summary.json`.
+
+| T4, 256 px | Image AUROC [95% CI] | Pixel AUROC | Pixel AP |
+|---|---|---|---|
+| AE · bottle (exploratory) | 0.905 [0.839, 0.963] | 0.862 | 0.332 |
+| AE · metal_nut | **0.470 [0.329, 0.614]** | 0.849 | 0.374 |
+| AE · transistor | 0.719 [0.600, 0.823] | 0.807 | 0.193 |
+| PatchCore · bottle (exploratory) | 1.000 | 0.987 | 0.768 |
+| PatchCore · metal_nut | 0.997 [0.990, 1.000] | 0.988 | 0.900 |
+| PatchCore · transistor | 0.929 [0.871, 0.974] | 0.973 | 0.621 |
+| **Macro, confirmatory: AE / PatchCore** | 0.595 / **0.963 [0.932, 0.986]** | 0.828 / 0.980 | 0.284 / 0.761 |
+
+- Every paired PatchCore − AE difference excludes zero (image AUROC +0.53 metal_nut, +0.21 transistor; pixel AP +0.43 to +0.53).
+- Per type: PatchCore ≥ 0.994 on all metal_nut types (incl. `flip`), 0.91–0.94 on transistor types (n = 10, wide CIs). AE `scratch` 0.314 [0.166, 0.478] (below chance), `damaged_case` 0.547.
+- Score-on-defect rate (map maximum within 8 px of the mask): PatchCore 100% / 100% / 78%, AE 79% / 61% / 42% (bottle / metal_nut / transistor).
+- Only 50% of defective transistors exceed PatchCore's calibration maximum, against 99–100% elsewhere. Normal test images above it: 2/22 (metal_nut) and 4/60 (transistor), against about 2.3% expected. To be examined in Phase E.
+- **Cost:** AE about 150 s training, 9 ms/image single (p95 < 10 ms), 5.3 MiB. PatchCore 21–24 s fit, 31–33 ms/image single, 2.1–2.2 GiB peak fit, 100–106 MiB bank per category plus a shared 24.9 M-parameter backbone.
+- **Cosine schedule:** the final epoch is within 0.02% of each run's lowest calibration MSE. But on bottle it ends at 0.000799 vs the baseline's 0.000547, and the bottle AE metrics are a little lower (0.905 vs 0.926 image AUROC, overlapping CIs): the price of a selection-free calibration set. Calibration/fit MSE ratio 1.02 / 1.31 / 1.57: the AE overfits transistor's fit images.
+- New tests: `tests/test_evaluation.py` (binned pixel metrics exact when each value has its own bin and within 2e-3 with quantile bins, bootstrap shapes and identity, latency helper) and an overwrite-guard test. pytest **37 passed, 1 skipped**. `03` re-executed against the modified package without errors.
+
+### Limitations
+- Single seed and a single split per category; timings vary about 10% run to run on the same GPU type.
+- Transistor per-type intervals are wide (n = 10); the bottle comparison is exploratory.
+- `04` is 5.1 MB with embedded figures (downscaled MVTec images, CC BY-NC-SA); `02` 2.6 MB.
+- Nothing pushed to GitHub (needs approval).
+
+### Next step
+Phase C, PaDiM (time-boxed to one day): first the method explanation (Gaussian per patch position, Mahalanobis distance, covariance estimation with n ≈ 170 images, dimension reduction and shrinkage, alignment assumption), then `models/padim.py` reusing `FeatureExtractor` and the benchmark scripts' structure, as a `benchmark_v1` addition with fixed settings. Prediction to check: PaDiM should suffer on metal_nut (rotation-variable) more than on transistor.
 
 ---
 

@@ -1,7 +1,9 @@
-# Phase B: PatchCore-style detector. Seed, paths and workers come from default.yaml.
-# All values follow the paper's defaults and were fixed before looking at test results;
-# the test set is used only to report.
+# PatchCore-style detector, protocol benchmark_v1 (PROJECT_PLAN.md §5.1). Seed, paths and workers
+# come from default.yaml. All values follow the paper's defaults and were fixed on 2026-12-11, before
+# any test result; unchanged from the bottle baseline (results/phaseB_patchcore_bottle.json).
+# The category is a default; override it with --category. The test set is used only to report.
 
+run: benchmark_v1               # outputs: results/benchmark_v1/, artifacts/benchmark_v1/
 category: bottle
 image_size: 256                 # same input and evaluation resolution as the autoencoder
 

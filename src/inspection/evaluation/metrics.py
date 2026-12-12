@@ -75,3 +75,59 @@ def bootstrap_indices(labels, n_boot: int = 2000, seed: int = 0) -> np.ndarray:
     rng = np.random.default_rng(seed)
     pos, neg = np.flatnonzero(y), np.flatnonzero(~y)
     return np.concatenate([rng.choice(pos, (n_boot, len(pos))), rng.choice(neg, (n_boot, len(neg)))], axis=1)
+
+
+def percentile_ci(values, level: float = 0.95) -> list[float]:
+    """Percentile bootstrap interval ``[lo, hi]`` of an array of resampled statistics."""
+    a = (1 - level) / 2 * 100
+    return [round(float(np.percentile(values, a)), 4), round(float(np.percentile(values, 100 - a)), 4)]
+
+
+def bootstrap_image_metrics(image_scores, labels, idx: np.ndarray) -> dict:
+    """Image AUROC and AP for each bootstrap resample ``idx`` (from ``bootstrap_indices``)."""
+    s, y = np.asarray(image_scores), np.asarray(labels)
+    return {"image_auroc": np.array([auroc(s[i], y[i]) for i in idx]),
+            "image_ap": np.array([average_precision(s[i], y[i]) for i in idx])}
+
+
+# --- Pixel metrics with image-level bootstrap -------------------------------------------------
+# Exact pixel AUROC over ~7M pixels costs about a second, too slow for thousands of resamples.
+# Instead, each image's pixel scores are counted in shared bins, separately for normal and
+# defective pixels. A resample of images is then a weighted sum of these per-image histograms,
+# and AUROC / AP follow from cumulative counts. Bins are quantiles of all pixel scores, so ties
+# inside a bin (counted 1/2 for AUROC) stay rare; tests check the error against the exact values.
+
+
+def pixel_histograms(maps, masks, bins: int = 4096) -> tuple[np.ndarray, np.ndarray]:
+    """Per-image counts of defective (``pos``) and normal (``neg``) pixels in shared quantile bins.
+
+    ``maps`` and ``masks`` are ``(N, 1, H, W)``. Returns two ``(N, n_bins)`` int64 arrays, bins in
+    increasing score order.
+    """
+    m = np.asarray(maps, dtype=np.float64).reshape(len(maps), -1)
+    t = np.asarray(masks).reshape(len(masks), -1) > 0.5
+    edges = np.unique(np.quantile(m, np.linspace(0, 1, bins + 1)[1:-1]))
+    b = np.searchsorted(edges, m, side="right")  # bin index in [0, len(edges)]
+    n_bins = len(edges) + 1
+    pos = np.stack([np.bincount(bi[ti], minlength=n_bins) for bi, ti in zip(b, t)])
+    neg = np.stack([np.bincount(bi[~ti], minlength=n_bins) for bi, ti in zip(b, t)])
+    return pos, neg
+
+
+def metrics_from_counts(pos: np.ndarray, neg: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """AUROC and AP from binned counts ``(..., n_bins)``; ties within a bin count 1/2 for AUROC."""
+    pos, neg = np.asarray(pos, dtype=np.float64), np.asarray(neg, dtype=np.float64)
+    neg_below = np.cumsum(neg, axis=-1) - neg
+    auc = (pos * (neg_below + 0.5 * neg)).sum(-1) / (pos.sum(-1) * neg.sum(-1))
+    tp, fp = np.cumsum(pos[..., ::-1], axis=-1), np.cumsum(neg[..., ::-1], axis=-1)  # thresholds high -> low
+    precision = np.divide(tp, tp + fp, out=np.zeros_like(tp), where=(tp + fp) > 0)
+    recall = tp / tp[..., -1:]
+    ap = (np.diff(recall, axis=-1, prepend=0.0) * precision).sum(-1)
+    return auc, ap
+
+
+def bootstrap_pixel_metrics(pos: np.ndarray, neg: np.ndarray, idx: np.ndarray) -> dict:
+    """Pixel AUROC and AP for each image-level resample ``idx`` ``(n_boot, N)``."""
+    w = np.stack([np.bincount(i, minlength=len(pos)) for i in idx]).astype(np.float64)  # (n_boot, N) multiplicities
+    auc, ap = metrics_from_counts(w @ pos, w @ neg)
+    return {"pixel_auroc": auc, "pixel_ap": ap}
