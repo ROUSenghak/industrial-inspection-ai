@@ -2,7 +2,7 @@
 
 An industrial visual inspection system built on the [MVTec AD](https://www.mvtec.com/research-teaching/datasets/mvtec-ad) dataset. It:
 
-1. **detects** defective products with models fitted on normal images only: a CNN autoencoder trained from scratch (reconstruction), a PatchCore-style detector (nearest neighbour on pretrained features) and, time permitting, PaDiM (a Gaussian model of pretrained patch features),
+1. **detects** defective products with models fitted on normal images only: a CNN autoencoder trained from scratch (reconstruction) and a PatchCore-style detector (nearest neighbour on pretrained features),
 2. **localizes** suspicious regions with pixel-level anomaly maps,
 3. **benchmarks** the detectors on three product categories (bottle, metal_nut, transistor) with confidence intervals, per-defect results and cost,
 4. **tests robustness** to plausible acquisition changes (illumination, blur, small misalignment),
@@ -11,7 +11,45 @@ An industrial visual inspection system built on the [MVTec AD](https://www.mvtec
 
 It is a personal master's-level engineering project: the emphasis is on understanding each method, honest evaluation and a finished system.
 
-> **Status (2026-12-12):** the autoencoder and PatchCore-style detectors are benchmarked on three categories (protocol `benchmark_v1`). On the two categories that played no part in method choice (metal_nut, transistor), PatchCore-style reaches a macro image AUROC of 0.963 [95% CI 0.932–0.986] and pixel AUROC 0.980; the from-scratch autoencoder reaches 0.595 and 0.828 ([notebooks/04_benchmark.ipynb](notebooks/04_benchmark.ipynb)). Next: PaDiM, calibration and decisions, robustness, app. See [PROGRESS.md](PROGRESS.md) for the current state and [PROJECT_PLAN.md](PROJECT_PLAN.md) for the roadmap.
+> **Status (2026-12-12): complete.** Benchmark, calibrated decisions, robustness study and app are implemented, tested
+> (60 tests) and documented. PaDiM, planned as optional, was not implemented. Full write-up:
+> [docs/technical_report.md](docs/technical_report.md); interview preparation: [docs/interview_guide.md](docs/interview_guide.md).
+
+## Results at a glance
+
+All numbers from `results/` (Tesla T4, 256 px). Test sets were used only for reporting; every protocol was frozen in a
+config before its test results existed. Bottle is exploratory (it influenced the choice of detector), metal_nut and
+transistor are confirmatory.
+
+| | Autoencoder | PatchCore-style |
+|---|---|---|
+| Image AUROC, macro over metal_nut + transistor [95% CI] | 0.595 [0.503, 0.685] | **0.963 [0.932, 0.986]** |
+| Pixel AUROC / pixel AP, same macro | 0.828 / 0.284 | 0.980 / 0.761 |
+| `balanced` policy: defects caught (bottle / metal_nut / transistor) | 70% / 13% / 38% | **100% / 100% / 90%** |
+| `balanced` policy: normal parts falsely rejected | 0/20, 1/22, 1/60 | 0/20, 2/22, 4/60 |
+| End-to-end inspection, p50 (GPU / 4 CPU threads) | 31–68 / 40–80 ms | 51–101 / 337–380 ms |
+
+- **Decisions** ([05_calibration](notebooks/05_calibration.ipynb)): split-conformal p-values on 42–44 held-out normals per
+  category. REJECT can only mean "above every calibration normal" (min p ≈ 0.023). Its false-reject rate is 2.3% on
+  average and at most about 7% with 95% confidence. The p-value is a rank, not a probability of defect.
+- **Robustness** ([06_robustness](notebooks/06_robustness.ipynb)): PatchCore's ranking survives mild lighting and focus
+  changes, but fixed thresholds do not. Blur σ = 2 px or noise σ = 0.05 sends every normal part to review or reject (it
+  fails safe), while the autoencoder fails unsafe. On transistor, normal scores are dominated by the image border.
+- **Benchmark** ([04_benchmark](notebooks/04_benchmark.ipynb)), models explained in [02](notebooks/02_autoencoder.ipynb)
+  and [03](notebooks/03_patchcore.ipynb), data in [01](notebooks/01_dataset_exploration.ipynb).
+
+## Inspection app
+
+```bash
+source scripts/env.sh
+.venv/bin/streamlit run app/streamlit_app.py --server.port 8501
+```
+Then open http://localhost:8501 (on SSP Cloud, through the service's port forwarding or the VS Code proxy, e.g.
+`https://<your-vscode-url>/proxy/8501/`). Choose a category, a detector and a policy; inspect a dataset example or upload
+an image. The app shows the input, the anomaly map on a fixed scale up to the REJECT threshold, an overlay of the regions
+above the review threshold, the score, the conformal p-value, the decision and the latency. Operator feedback and the
+inspection history are appended to `app/data/*.csv` (git-ignored). It needs `artifacts/benchmark_v1/` (rebuilt by the
+training commands below) and the committed `results/benchmark_v1/`.
 
 ## Quickstart (SSP Cloud / Linux with NVIDIA GPU)
 
@@ -21,7 +59,7 @@ source scripts/env.sh                       # caches off the small volume, CPU t
 bash scripts/setup_env.sh                   # builds the venv from uv.lock (~1 min with warm cache)
 .venv/bin/python scripts/env_diagnostic.py --network
 .venv/bin/python scripts/torch_smoke_test.py
-.venv/bin/python -m pytest
+.venv/bin/python -m pytest -q                # 60 passed, 1 skipped on the GPU machine
 ```
 
 Then get the data (bottle 156 MB, metal_nut 157 MB, transistor 384 MB; SHA-256 checked) and the committed split manifests:
@@ -37,6 +75,13 @@ for c in bottle metal_nut transistor; do
 done
 ```
 Results go to `results/benchmark_v1/` (committed), checkpoints, memory banks and test maps to `artifacts/benchmark_v1/`. An existing result is never replaced without `--overwrite`.
+
+Then the decision, robustness and latency experiments (each writes under `results/`):
+```bash
+.venv/bin/python scripts/calibrate.py     # calibration_v1: conformal policies (seconds, no GPU)
+.venv/bin/python scripts/robustness.py    # robustness_v1: 12 perturbations x 2 detectors x 3 categories (about 6 min)
+.venv/bin/python scripts/latency.py       # latency_v1: end-to-end inspection time, GPU and CPU
+```
 
 Run `source scripts/env.sh` in **every new terminal**. Among other things it sets `OMP_NUM_THREADS` to the container CPU quota. Without it PyTorch spawns one thread per host core and CPU operations run about 14× slower (measured in Phase 0).
 
@@ -54,12 +99,14 @@ pip install -e . --no-deps
 ## Repository layout
 
 ```
-configs/        YAML configurations (seeds, paths, splits, hyperparameters)
+configs/        YAML configurations: paths and seed, detectors, decision policies, robustness perturbations
 data/raw/       MVTec AD (git-ignored, never redistributed)
 data/processed/ derived splits / caches (git-ignored)
 notebooks/      learning and experiments; reusable logic lives in src/
-src/inspection/ the package: data, models, evaluation, decision (retrieval, multimodal: optional future stubs)
+src/inspection/ the package: data, models, evaluation (metrics, profiling, robustness), decision, inference
+                (retrieval, multimodal: empty stubs for optional future extensions)
 app/            Streamlit application
+docs/           technical report and interview guide
 scripts/        environment setup, diagnostics, CLI entry points
 tests/          pytest suite
 artifacts/      checkpoints, memory banks, indexes (git-ignored, synced to S3)

@@ -5,8 +5,7 @@ description = "Industrial visual inspection on MVTec AD: autoencoder, PatchCore-
 readme = "README.md"
 # Pinned to 3.12: widest wheel coverage for the CV / VLM ecosystem used in later phases.
 requires-python = ">=3.12,<3.13"
-# Only what is used. Later additions go through `uv add`
-# with `uv add`, so the lockfile always reflects what is actually used.
+# Only what is actually used; add packages with `uv add` so the lockfile stays in sync.
 dependencies = [
     "torch==2.15.0",
     "torchvision",

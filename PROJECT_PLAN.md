@@ -65,11 +65,11 @@ The `phaseA_`/`phaseB_` file names refer to the *old* phase letters. They are ke
 |---|---|---|---|
 | **A. Consolidate** ✅ 2026-12-12 | 1 | audit of code/configs/notebooks/results; `02_autoencoder.ipynb` (tensor shapes, parameters, initialization, forward pass, loss, backprop and Adam, loss curves, reconstructions, anomaly maps, failure cases) on the actual bottle baseline | notebook executed end to end and reproduces the saved scores |
 | **B. Benchmark, 3 categories** ✅ 2026-12-12 | 1–2 | metal_nut and transistor data and manifests; scripts with `--category`, no-overwrite outputs, latency/memory/size measurements; 3 categories × {AE, PatchCore} with the frozen protocol (§5.1); `04_benchmark.ipynb` (short EDA of the new categories, metrics with CIs, paired differences, per defect type, macro averages, cost, qualitative maps) | all six runs from the frozen protocol; results in `results/benchmark_v1/` |
-| **C. PaDiM (time-boxed: 1 day)** | 3 | explanation of the method first; `models/padim.py` reusing the feature extractor and metrics; `05_padim.ipynb`; added to the benchmark with the same protocol | same metrics as B, or a documented decision to stop |
-| **E. Calibration and decisions** | 4 | `inspection/decision/`: empirical thresholds, split-conformal p-values, PASS / REVIEW / REJECT policy; `06_calibration.ipynb` (FPR resolution, uncertainty from small calibration sets, coverage vs review workload, test-set FNR/FPR as reporting only) | E3 table per category and method |
-| **D. Robustness** | 5 | predefined transforms (§5.3); paired original vs transformed analysis at the *calibrated* thresholds; `07_robustness.ipynb` | E2 table and failure gallery |
-| **F. Application** | 6 | Streamlit app on top of `inspection` modules (preprocess → model → decision → visualization); loads saved artifacts; upload or example images, category and model selection, score, decision, heatmap, suspicious regions, detector comparison, history and feedback, timing | runs end to end on the three categories |
-| **Wrap-up** | 7 | README results section, final docs, demo script | every number traceable to a results file |
+| **C. PaDiM (time-boxed: 1 day)** ⏭ skipped 2026-12-12 | 3 | explanation of the method first; `models/padim.py` reusing the feature extractor and metrics; `05_padim.ipynb`; added to the benchmark with the same protocol | same metrics as B, or a documented decision to stop |
+| **E. Calibration and decisions** ✅ 2026-12-12 | 4 | `inspection/decision/`: empirical thresholds, split-conformal p-values, PASS / REVIEW / REJECT policy; `05_calibration.ipynb` (FPR resolution, uncertainty from small calibration sets, coverage vs review workload, test-set FNR/FPR as reporting only) | E3 table per category and method |
+| **D. Robustness** ✅ 2026-12-12 | 5 | predefined transforms (§5.3); paired original vs transformed analysis at the *calibrated* thresholds; `06_robustness.ipynb` | E2 table and failure gallery |
+| **F. Application** ✅ 2026-12-12 | 6 | Streamlit app on top of `inspection` modules (preprocess → model → decision → visualization); loads saved artifacts; upload or example images, category and model selection, score, decision, heatmap, suspicious regions, detector comparison, history and feedback, timing. Detector comparison is by switching the detector (no side-by-side view) | runs end to end on the three categories |
+| **Wrap-up** ✅ 2026-12-12 | 7 | README results section, final docs, demo script | every number traceable to a results file |
 
 **[decision] E before D** (recommended, 2026-12-12): Phase D measures false alarms and missed defects "at consistent thresholds". Those thresholds are what Phase E defines, so doing E first avoids an ad-hoc threshold in D. The user can reverse this; nothing earlier depends on it.
 
@@ -105,9 +105,16 @@ Normal-reference retrieval in the app (reuse the frozen backbone on `fit` images
 
 *E1 on bottle (2026-12-11) is the bottle part of E1. E2 was "VLM with/without evidence" before the revision.*
 
-### 5.3 Robustness transforms (to be finalized at the start of Phase D, before running)
+### 5.3 Robustness protocol `robustness_v1` [decision, frozen 2026-12-12 in `configs/robustness.yaml` before any perturbed image was scored]
 
-Plausible, mild changes of a fixed inspection station: brightness ×0.8 / ×1.2 (illumination drift), contrast ×0.8 / ×1.2, Gaussian blur σ = 1–2 px at 256 px (slight defocus), rotation ±5° and translation ±8 px (fixture misalignment), with masks transformed identically for geometric changes. Each transformed image is paired with its original (paired differences, no new independent samples).
+Plausible, mild changes of a fixed inspection station, two levels each, applied to the 256 px **test** images: brightness ×0.8 / ×1.2 (illumination drift), contrast ×0.8 / ×1.2, Gaussian blur σ = 1 / 2 px (slight defocus), rotation 2° / 5° and shift 4 / 8 px right and down (fixture misalignment), Gaussian noise σ = 0.02 / 0.05 on the [0, 1] scale (sensor noise). Geometric changes reflect-pad by 32 px, transform, crop back, and move the masks identically (nearest). Models, calibration scores and the `balanced` policy stay the clean ones. Each transformed image is paired with its original (same images, same bootstrap resamples). Rotation is one direction only (counter-clockwise), a simplification of the ±5° first planned.
+
+### 5.5 Calibration protocol `calibration_v1` [decision, frozen 2026-12-12 in `configs/decision.yaml` before any test decision was computed]
+
+- Scores: the `benchmark_v1` calibration and test image scores. The bottle-baseline AE is excluded (its epoch was selected on calibration).
+- p-value $p = (1 + \#\{c_i \ge s\}) / (n + 1)$ over the category's calibration normals. REJECT if $p \le \alpha_{reject}$, HUMAN REVIEW if $p \le \alpha_{review}$, else PASS.
+- Policies chosen from the calibration sizes only (n = 42–44, min p ≈ 0.023): `balanced` (0.025 / 0.10, default), `cautious` (0.025 / 0.20), `binary` (0.025 / 0.025).
+- Reported on test (reporting only): decision counts, false-reject and not-PASS rates on normals, detection / reject / miss rates on defectives (also per type), review rate, error rate among automatic decisions, all with exact 95% Clopper–Pearson intervals; calibration-side marginal rates and the 95% calibration-conditional bound; beta-binomial exchangeability test of the test normals.
 
 ### 5.4 Metric definitions
 
@@ -148,15 +155,27 @@ Plausible, mild changes of a fixed inspection station: brightness ×0.8 / ×1.2 
 | 2026-12-12 | PatchCore-style confirmed as the main detector on the two confirmatory categories | `benchmark_v1`: macro image AUROC 0.963 [0.932, 0.986] vs AE 0.595; every paired difference excludes zero (`results/benchmark_v1/summary.json`) |
 | 2026-12-12 | The AE stays in the project as the from-scratch baseline and teaching model (`02`), not as a deployable detector | at chance on metal_nut (0.470 [0.329, 0.614]); weak on transistor (0.719). It remains selectable in the app for comparison only |
 | 2026-12-12 | Score-on-defect rate (map maximum within 8 px of the mask) reported next to AUROC | explains failures that AUROC hides: AE on bottle contamination 52%, AE on metal_nut 61% with chance-level AUROC |
+| 2026-12-12 | PaDiM (Phase C) skipped | optional deliverable and first in the cut order (§4.2); the core system (calibration, robustness, app) had priority, and a third detector would not change the main conclusions |
+| 2026-12-12 | Phase E before D (open decision 6) | D measures decisions at the calibrated thresholds, which E defines |
+| 2026-12-12 | Decision layer = split-conformal p-values with a two-level policy; thresholds are the equivalent order statistics (`score_threshold`), not `np.quantile` | finite-sample valid under exchangeability; `np.quantile(cal, 1-α)` gives about twice the nominal false-alarm rate at n ≈ 43 (simulated in `05`) |
+| 2026-12-12 | Default policy `balanced`: α_reject = 0.025 (k = 1), α_review = 0.10 (k = 4) | with n = 42–44 no smaller REJECT level is attainable; the review band at k = 4 keeps the marginal not-PASS rate of normals below 10%. Chosen before any test decision |
+| 2026-12-12 | Normal-only calibration kept (open decision 3: no labelled dev split) | the policy needs no defective examples; miss rates are reported on test only, never tuned |
+| 2026-12-12 | Binomial / Beta / beta-binomial helpers written with `math.lgamma`, no SciPy | about 40 lines, tested against closed forms, published Clopper–Pearson values and Monte Carlo |
+| 2026-12-12 | Robustness perturbations act on the 256 px [0, 1] image; geometric ones use reflect padding | avoids constant-colour wedges that a detector would rightly flag; reflection itself is an assumption, checked by the border diagnostic in `06` §4 |
+| 2026-12-12 | Border exclusion for PatchCore **not adopted** | `06` §4: 86% of transistor calibration maxima lie in the 16 px border band and interior-only scoring would raise transistor AUROC from 0.929 to 0.994, but the effect was seen on test data; candidate for a future `benchmark_v2` |
+| 2026-12-12 | `inspection.inference` (`load_detector`, `inspect`) as the single inference path for app, robustness and latency | one preprocessing and scoring path; the clean re-scoring reproduces `benchmark_v1` within 1e-4 |
+| 2026-12-12 | Streamlit app: detectors cached with `st.cache_resource` (WideResNet shared across categories), inspection rerun only when the input changes, map shown on a fixed scale [0, REJECT threshold], overlay above the review threshold, append-only CSV logs in `app/data/` | fast, honest visual scale (a normal part never looks hot by rescaling); the overlay appears exactly when the decision is not PASS; logs need no database |
+| 2026-12-12 | Streamlit is the only dependency added | everything else reuses NumPy, PyTorch, Pillow, matplotlib |
 
 ## 7. Open decisions
 
 1. **S3 bucket and prefix** for persistent artifacts. `AWS_WORKING_DIRECTORY_PATH` is still empty (checked 2026-12-12). Every artifact can be regenerated deterministically from code, data and manifests in minutes, so this is a convenience, not a blocker. Artifacts on `~/work` survive restarts but not service deletion.
 2. ~~Git remote~~: resolved 2026-12-11, public GitHub repo over SSH with a per-repo deploy key (see decision log).
-3. **Development anomaly protocol** (§3): normal-only (default). Phase B and E need none. Revisit only if PaDiM or the REJECT threshold needs labeled anomalies.
+3. ~~Development anomaly protocol~~: resolved 2026-12-12, normal-only calibration (decision log).
 4. ~~VLM choice~~: out of scope since 2026-12-12 (optional future extension).
 5. ~~Dataset download~~: resolved 2026-12-11, per category (see decision log).
-6. **Order of Phases D and E**: E first is recommended (§4.2); confirm or reverse.
+6. ~~Order of Phases D and E~~: resolved 2026-12-12, E first.
+7. **Border margin for PatchCore** (`06` §4): a new protocol `benchmark_v2` would be needed; not scheduled.
 
 ## 8. Risks
 
