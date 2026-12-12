@@ -12,7 +12,7 @@ _Last updated: 2026-12-12 (evening)_
 - Notebooks: 01 data, 02 AE, 03 PatchCore, 04 benchmark, 05 calibration, 06 robustness (all executed end to end).
 - App (UI refined 2026-12-12 evening): tabs Inspection / Performance / Methodology, helpers in `app/ui.py`, blind samples with ground-truth reveal, explicit verdict, warm-up at detector load (cold start ~0.43–0.45 s on T4 is CUDA init; warm PatchCore ~40–60 ms). Not yet viewed in a browser (light/dark).
 - Last check: pytest **68 passed, 1 skipped**; GPU **Tesla T4**; `streamlit run app/streamlit_app.py` serves.
-- Git: work of 2026-12-12 afternoon is on branch **`complete-inspection-system`** (commits for E, D, F, docs), **not pushed**; `main` = `origin/main` at `ba7a49d`. Public repo `ROUSenghak/industrial-inspection-ai`; repo-local identity with the GitHub noreply email. Push and merge need user approval (notebooks embed downscaled MVTec images).
+- Git: branch **`complete-inspection-system`** (phases E, D, F, docs, UI refinement) is **pushed** to origin (2026-12-12); not merged: `main` = `origin/main` at `ba7a49d`. Public repo `ROUSenghak/industrial-inspection-ai`; repo-local identity with the GitHub noreply email. Push and merge need user approval (notebooks embed downscaled MVTec images).
 
 ## Gotchas
 
@@ -30,6 +30,6 @@ _Last updated: 2026-12-12 (evening)_
 
 ## Open decisions (need the user)
 
-1. Push / merge branch `complete-inspection-system` to the public repo.
+1. Merge branch `complete-inspection-system` into `main` (pushed, not merged).
 2. S3 bucket/prefix (`AWS_WORKING_DIRECTORY_PATH` empty). Not blocking: artifacts regenerate deterministically.
 3. Optional follow-ups: `benchmark_v2` with a border margin; drift monitoring in the app; PaDiM.
