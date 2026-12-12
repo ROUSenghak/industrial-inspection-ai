@@ -138,7 +138,10 @@ Every paired PatchCore − AE difference excludes zero.
 | PatchCore | 21–24 s, no training | 100–106 MiB bank + 24.9 M-param backbone | 31–33 ms | 51–101 ms / 337–380 ms |
 
 End to end = PNG decode at full resolution (20–49 ms, the largest share after the PatchCore model) + resize + model +
-decision (< 0.2 ms). The first call after loading includes GPU warm-up (about 0.4 s).
+decision (< 0.2 ms). The first call after loading a detector is a cold start: on the T4, PatchCore's first call took
+451 ms (model step 432 ms, CUDA / cuDNN kernel initialization) against 38–59 ms for the next calls. The app therefore
+runs one warm-up inspection on a blank image when it loads a detector, shows warm latency per inspection, and reports
+the cold-start time separately (434 ms in the app's own measurement).
 
 ## 7. Computational trade-offs
 

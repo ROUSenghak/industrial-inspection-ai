@@ -1,0 +1,7 @@
+# Read by `streamlit run` from the repository root.
+[theme]
+# Neutral steel blue for widgets: Streamlit's default red reads as REJECT. Light and dark base themes both apply.
+primaryColor = "#4a7ab5"
+
+[client]
+toolbarMode = "minimal"   # hide developer menu items in the demo

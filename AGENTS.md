@@ -25,7 +25,7 @@ The GPU model can change between restarts (Phase 0: A2, sm_86; 2026-12-11 later:
 cd ~/work/industrial-inspection-ai
 source scripts/env.sh          # every new shell: caches off the small volume, OMP_NUM_THREADS = CPU quota
 bash scripts/setup_env.sh      # idempotent; rebuilds the venv from uv.lock (needed after any restart)
-.venv/bin/python -m pytest -q  # expected on the GPU machine: 60 passed, 1 skipped
+.venv/bin/python -m pytest -q  # expected on the GPU machine: 68 passed, 1 skipped
 for c in bottle metal_nut transistor; do .venv/bin/python scripts/prepare_data.py --category $c --download; done   # only if data/raw is empty
 ```
 

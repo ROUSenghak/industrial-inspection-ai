@@ -10,7 +10,8 @@ _Last updated: 2026-12-12 (evening)_
 - Key numbers: confirmatory macro image AUROC PatchCore **0.963 [0.932, 0.986]**, AE 0.595. `balanced` policy (α_reject 0.025 = above calibration max, α_review 0.10): PatchCore catches 100% / 100% / 90% of defects, false rejects 0/20, 2/22, 4/60. Fixed thresholds break under blur σ=2 / noise σ=0.05 (PatchCore fails safe, AE fails unsafe).
 - Transistor's PatchCore normal scores peak in the 16 px image border (86% of calibration images); border exclusion **not adopted** (seen on test). Open decision 7 (a `benchmark_v2`).
 - Notebooks: 01 data, 02 AE, 03 PatchCore, 04 benchmark, 05 calibration, 06 robustness (all executed end to end).
-- Last check: pytest **60 passed, 1 skipped**; GPU **Tesla T4**; `streamlit run app/streamlit_app.py` serves.
+- App (UI refined 2026-12-12 evening): tabs Inspection / Performance / Methodology, helpers in `app/ui.py`, blind samples with ground-truth reveal, explicit verdict, warm-up at detector load (cold start ~0.43–0.45 s on T4 is CUDA init; warm PatchCore ~40–60 ms). Not yet viewed in a browser (light/dark).
+- Last check: pytest **68 passed, 1 skipped**; GPU **Tesla T4**; `streamlit run app/streamlit_app.py` serves.
 - Git: work of 2026-12-12 afternoon is on branch **`complete-inspection-system`** (commits for E, D, F, docs), **not pushed**; `main` = `origin/main` at `ba7a49d`. Public repo `ROUSenghak/industrial-inspection-ai`; repo-local identity with the GitHub noreply email. Push and merge need user approval (notebooks embed downscaled MVTec images).
 
 ## Gotchas
@@ -23,7 +24,7 @@ _Last updated: 2026-12-12 (evening)_
 - Thresholds: use `decision.score_threshold` (conformal order statistic), never `np.quantile` (about 2× the false alarms at n ≈ 43).
 - Small sets: about 43 calibration normals → min p ≈ 0.023; transistor has 10 test images per defect type. Don't read 1–2 image differences as evidence.
 - metal_nut is not rotation-aligned; transistor is aligned (misalignment is anomalous to PatchCore).
-- App tests use `AppTest` with widget keys; `INSPECTION_APP_DATA` keeps test logs out of `app/data/`. No browser for screenshots in this container (Chromium lacks system libraries).
+- App tests use `AppTest` with widget keys (sidebar elements come after the main area in `at.button`, so use keys); `INSPECTION_APP_DATA` keeps test logs out of `app/data/`. No browser for screenshots in this container (Chromium lacks system libraries).
 - Timings vary about 10% between runs on the same GPU; never compare across GPU types.
 - Notebook style rules are in AGENTS.md. Interpretation text is written from executed outputs.
 

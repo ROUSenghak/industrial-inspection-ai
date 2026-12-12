@@ -14,7 +14,7 @@ Phases follow the roadmap revised on 2026-12-12 (PROJECT_PLAN.md §4.2). Earlier
 | C. PaDiM (time-boxed) | ⏭ skipped (optional; first in the cut order) |
 | E. Calibration and decisions (`05_calibration.ipynb`) | ✅ complete and verified (2026-12-12) |
 | D. Robustness (`robustness_v1`, `06_robustness.ipynb`) | ✅ complete and verified (2026-12-12) |
-| F. Streamlit app (`app/streamlit_app.py`), latency, docs | ✅ complete and verified (2026-12-12) |
+| F. Streamlit app (`app/streamlit_app.py`), latency, docs | ✅ complete and verified (2026-12-12); UI refined (2026-12-12 evening) |
 
 ## How to resume in a new session
 
@@ -22,11 +22,51 @@ Phases follow the roadmap revised on 2026-12-12 (PROJECT_PLAN.md §4.2). Earlier
 cd ~/work/industrial-inspection-ai
 source scripts/env.sh && bash scripts/setup_env.sh
 for c in bottle metal_nut transistor; do .venv/bin/python scripts/prepare_data.py --category $c --download; done   # if data/raw is empty
-.venv/bin/python -m pytest -q          # expect: 60 passed, 1 skipped (on GPU machine)
+.venv/bin/python -m pytest -q          # expect: 68 passed, 1 skipped (on GPU machine)
 ```
 Then read the latest entry below and its "Next step".
 
 ---
+
+## 2026-12-12 (evening): app UI refinement for demonstration [verified]
+
+Models, calibration, protocols and saved results unchanged (no retraining, no result file written).
+
+### Done
+- `app/streamlit_app.py` reorganized into **Inspection / Performance / Methodology** tabs; pure display helpers moved to
+  `app/ui.py` (labels, fixed-scale rendering, ground-truth outline, Altair colorbar and threshold chart, result tables).
+- Inspection: decision banner with the reason (p-value band), score, p-value and warm latency in one row; original,
+  localization overlay and anomaly map side by side; numerical colorbar (0, review threshold, REJECT threshold); the
+  part's score against the held-out normals with PASS / REVIEW / REJECT bands. Heatmap scale stays fixed per detector
+  and category ([0, REJECT threshold], saturating above); never normalized per image.
+- Test samples are blind by default (fixed shuffled order, "Sample k of n", random button, optional defect-type filter);
+  **Reveal ground truth** shows the label, the outcome (e.g. "Defect missed") and the mask outline; it resets on every new
+  inspection. Operator feedback reduced to an explicit verdict (normal / defective, nothing preselected) plus a comment.
+- Readable labels everywhere (Metal nut, Broken large, Blur σ = 2 px); file paths, run names and folder names removed
+  from the interface. Neutral primary colour in `.streamlit/config.toml` (Streamlit's red reads as REJECT).
+- Performance tab reads `benchmark_v1`, `calibration_v1` (selected policy), `robustness_v1` (selected product) and
+  `latency_v1` as saved.
+
+### Latency investigation [verified, Tesla T4]
+- The ~457 ms seen in the app was the **first** inspection after loading a detector. Measured directly: PatchCore bottle
+  first call 451 ms (model 432 ms), next four 59, 51, 43, 43 ms; a second PatchCore category then started at 43 ms (CUDA
+  already initialized); AE first call 39 ms, then 9–19 ms. Cause: CUDA / cuDNN kernel initialization on the first forward
+  pass, not the model.
+- Fix: `get_detector` runs one inspection on a blank image at load and returns its time; the app shows warm latency and
+  states the cold start separately (434 ms in an AppTest run, then 59 ms warm for the first real image).
+
+### Verified
+- pytest **68 passed, 1 skipped** (`tests/test_app.py`: 2 → 10 tests: fixed-scale rendering, outline, labels, charts,
+  saved-result tables, explicit verdict, ground-truth reveal and reset, tabs without paths or raw identifiers, upload of a
+  valid and an invalid file). Performance tables match docs/technical_report.md (e.g. PatchCore transistor 36/40 caught,
+  4/60 normals rejected).
+- `streamlit run` serves (health check OK) with the new config.
+- Light / dark: not checked in a browser (none in this container). Checked statically: decision banner white on
+  #2e7d32 / #b45309 / #c62828 has contrast 5.1 / 5.0 / 5.6; charts use the Streamlit theme; the chart's
+  decision-coloured label is 3.4–3.8:1 on the dark background (bold, redundant with the banner).
+
+### Next step
+- Look at the app in a browser in both themes before a demo; then the user decides on pushing the branch.
 
 ## 2026-12-12 (afternoon): Phases E, D, F: calibration, robustness, app, latency, documentation [project complete]
 

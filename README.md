@@ -45,11 +45,19 @@ source scripts/env.sh
 .venv/bin/streamlit run app/streamlit_app.py --server.port 8501
 ```
 Then open http://localhost:8501 (on SSP Cloud, through the service's port forwarding or the VS Code proxy, e.g.
-`https://<your-vscode-url>/proxy/8501/`). Choose a category, a detector and a policy; inspect a dataset example or upload
-an image. The app shows the input, the anomaly map on a fixed scale up to the REJECT threshold, an overlay of the regions
-above the review threshold, the score, the conformal p-value, the decision and the latency. Operator feedback and the
-inspection history are appended to `app/data/*.csv` (git-ignored). It needs `artifacts/benchmark_v1/` (rebuilt by the
-training commands below) and the committed `results/benchmark_v1/`.
+`https://<your-vscode-url>/proxy/8501/`). Choose a product, a detector and a policy in the sidebar, then a test sample
+(blind by default, or filtered by defect type) or an uploaded image. Three tabs:
+
+- **Inspection**: the decision with its score, conformal p-value and warm latency; the original image, the defect
+  localization (red above the review threshold) and the anomaly map with a numerical colorbar, all on the detector's
+  fixed scale (never stretched per image); the part's score against the held-out normals and the decision bands. The
+  ground truth (label and mask outline) can be revealed after inspection. The operator records an explicit verdict.
+- **Performance**: the saved `benchmark_v1`, `calibration_v1`, `robustness_v1` and `latency_v1` results, read as is.
+- **Methodology**: the autoencoder, PatchCore-style detector and conformal calibration in a few paragraphs.
+
+Inspections and verdicts are appended to `app/data/*.csv` (git-ignored). It needs `artifacts/benchmark_v1/` (rebuilt
+by the training commands below) and the committed `results/`. Display helpers live in `app/ui.py`; the theme colour is
+in `.streamlit/config.toml` (read when the app is started from the repository root).
 
 ## Quickstart (SSP Cloud / Linux with NVIDIA GPU)
 
@@ -105,7 +113,7 @@ data/processed/ derived splits / caches (git-ignored)
 notebooks/      learning and experiments; reusable logic lives in src/
 src/inspection/ the package: data, models, evaluation (metrics, profiling, robustness), decision, inference
                 (retrieval, multimodal: empty stubs for optional future extensions)
-app/            Streamlit application
+app/            Streamlit application (streamlit_app.py) and its display helpers (ui.py)
 docs/           technical report and interview guide
 scripts/        environment setup, diagnostics, CLI entry points
 tests/          pytest suite

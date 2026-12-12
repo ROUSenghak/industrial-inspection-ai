@@ -12,7 +12,7 @@ A short preparation sheet based on what this project actually implements and mea
 > REJECT through split-conformal p-values calibrated on about 43 held-out normal images per category. I state what that
 > sample size can and cannot guarantee. A robustness study shows that the ranking survives mild acquisition changes but
 > the fixed thresholds do not, so recalibration and drift monitoring are part of the design. Everything is served in a
-> Streamlit app with operator feedback, and covered by 60 tests.
+> Streamlit app with operator feedback, and covered by 68 tests.
 
 ## Questions to expect, with answers grounded in the project
 
