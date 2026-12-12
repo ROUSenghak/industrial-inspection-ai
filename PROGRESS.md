@@ -11,9 +11,9 @@ Phases follow the roadmap revised on 2026-12-12 (PROJECT_PLAN.md §4.2). Earlier
 | Environment, bottle data + EDA, AE and PatchCore-style on bottle (pre-revision) | ✅ complete and verified (2026-12-11) |
 | A. Consolidate (audit, `02_autoencoder.ipynb`) | ✅ complete and verified (2026-12-12) |
 | B. Benchmark, 3 categories (`benchmark_v1`, `04_benchmark.ipynb`) | ✅ complete and verified (2026-12-12) |
-| C. PaDiM (time-boxed) | ⏭ next |
-| E. Calibration and decisions | not started (recommended before D) |
-| D. Robustness | not started |
+| C. PaDiM (time-boxed) | ⏭ skipped (optional; first in the cut order) |
+| E. Calibration and decisions (`05_calibration.ipynb`) | ✅ complete and verified (2026-12-12) |
+| D. Robustness | ⏭ next |
 | F. Streamlit app | not started |
 
 ## How to resume in a new session
@@ -25,6 +25,21 @@ for c in bottle metal_nut transistor; do .venv/bin/python scripts/prepare_data.p
 .venv/bin/python -m pytest -q          # expect: 37 passed, 1 skipped (on GPU machine)
 ```
 Then read the latest entry below and its "Next step".
+
+---
+
+## 2026-12-12 (afternoon): Phase E calibration and decisions [in progress: robustness and app next]
+
+Branch `complete-inspection-system` (not pushed). PaDiM (Phase C) is **skipped** (decision log): it is optional and first in the plan's cut order.
+
+### Phase E: calibration and decisions [verified]
+- `src/inspection/decision/calibration.py`: conformal p-values, the equivalent order-statistic threshold, `Policy` and `decide` (PASS / HUMAN REVIEW / REJECT), Clopper-Pearson intervals, calibration-conditional FPR bound (Beta(k, n+1−k)), beta-binomial exchangeability test, `evaluate_policy`. All in NumPy + `math.lgamma` (no SciPy).
+- `configs/decision.yaml` (protocol `calibration_v1`, fixed from calibration sizes before any test decision): `balanced` (α_reject 0.025 → k = 1, α_review 0.10 → k = 4; app default), `cautious` (α_review 0.20), `binary` (no review band).
+- `scripts/calibrate.py` reads the `benchmark_v1` scores → `results/calibration_v1/summary.json`. `notebooks/05_calibration.ipynb` (executed, 4 s).
+- Tests: `tests/test_decision.py` (15: p-value definition, threshold ⇔ p-value rule, simulated marginal validity, boundaries, Clopper-Pearson known values, FPR bound vs Monte Carlo, beta-binomial pmf) and a reproducibility test of `calibrate.py`. pytest **53 passed, 1 skipped**.
+- Results (`balanced`, PatchCore): defects caught 63/63, 93/93, 36/40 (transistor: only 20/40 rejected, 19% review rate, 4 missed: misplaced 2, bent_lead 1, damaged_case 1). Normal false rejects 0/20, 2/22, 4/60 (expected 2.3%). AE misses 30% / 87% / 62%.
+- Calibration limits: REJECT can only mean "above the calibration maximum" (min p = 1/(n+1) ≈ 0.023); its false-reject rate is ≤ 6.6–6.9% with 95% confidence; a 1% target needs ~300 normals. The naive `np.quantile` threshold doubles false alarms at α = 0.025 (simulated 4.6% vs 2.25%).
+- Exchangeability: PatchCore test normals above the calibration max, pooled over 3 categories: 6 observed vs 2.3 expected, P = 0.08 (weak evidence of a train/test shift).
 
 ---
 
