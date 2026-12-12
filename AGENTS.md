@@ -15,7 +15,7 @@ At the start of a session: read MEMORY.md, then the latest PROGRESS.md entry and
 
 ## Project in one paragraph
 
-Industrial visual inspection on MVTec AD (bottle, metal_nut, transistor; scope revised 2026-12-12): anomaly detection fitted on normal images only with three mechanisms (CNN autoencoder trained from scratch, PatchCore-style nearest neighbour on pretrained features, PaDiM time-boxed), pixel anomaly maps, a benchmark with intervals and cost, a robustness study under acquisition changes, PASS / HUMAN REVIEW / REJECT from empirical thresholds and split-conformal p-values calibrated on held-out normals, and a Streamlit app. Retrieval, VLMs and agents are optional future extensions. Python package: `src/inspection/`: `data` (MVTec indexing, split, dataset, `load_subset` to cache a subset as tensors), `models/autoencoder.py` (also `gaussian_smooth`, `image_score` shared by all models), `models/patchcore.py`, `evaluation/metrics.py` (NumPy AUROC/AP with sklearn definitions, `evaluate` for the standard metric set, `bootstrap_indices` for paired, stratified CIs, binned pixel metrics for pixel-level bootstrap; sklearn is not installed), `evaluation/profiling.py` (latency, peak GPU memory, sizes), `utils.run_outputs` (per-run output paths, no silent overwrite). `decision` is next (Phase E); `retrieval` and `multimodal` are placeholder stubs.
+Industrial visual inspection on MVTec AD (bottle, metal_nut, transistor): anomaly detection fitted on normal images only with two mechanisms (CNN autoencoder trained from scratch, PatchCore-style nearest neighbour on pretrained features; PaDiM was skipped), pixel anomaly maps, a benchmark with intervals and cost (`benchmark_v1`), PASS / HUMAN REVIEW / REJECT from split-conformal p-values calibrated on held-out normals (`calibration_v1`), a robustness study under acquisition changes (`robustness_v1`), end-to-end latency (`latency_v1`) and a Streamlit app (`app/streamlit_app.py`). Full write-up: `docs/technical_report.md`. Python package `src/inspection/`: `data` (MVTec indexing, split, dataset, `load_subset`), `models/autoencoder.py` (also `gaussian_smooth`, `image_score` shared by all models), `models/patchcore.py`, `evaluation/metrics.py` (NumPy AUROC/AP with sklearn definitions, `evaluate`, stratified/paired bootstrap, binned pixel metrics), `evaluation/profiling.py` (latency, peak GPU memory, sizes), `evaluation/robustness.py` (`perturb`), `decision` (conformal p-values, `score_threshold`, `Policy`/`decide`, Clopper-Pearson, calibration-conditional FPR bound, beta-binomial exchangeability test, `evaluate_policy`), `inference` (`load_detector`, `preprocess`, `inspect`: the one inference path for app, robustness and latency), `utils` (`seed_everything`, `get_device`, `run_outputs`). `retrieval` and `multimodal` are empty stubs for optional future extensions.
 
 ## Environment (SSP Cloud / Onyxia, 15 GB NVIDIA GPU, 4-CPU quota, 16 GiB RAM)
 
@@ -25,7 +25,7 @@ The GPU model can change between restarts (Phase 0: A2, sm_86; 2026-12-11 later:
 cd ~/work/industrial-inspection-ai
 source scripts/env.sh          # every new shell: caches off the small volume, OMP_NUM_THREADS = CPU quota
 bash scripts/setup_env.sh      # idempotent; rebuilds the venv from uv.lock (needed after any restart)
-.venv/bin/python -m pytest -q  # expected on the GPU machine: 37 passed, 1 skipped
+.venv/bin/python -m pytest -q  # expected on the GPU machine: 68 passed, 1 skipped
 for c in bottle metal_nut transistor; do .venv/bin/python scripts/prepare_data.py --category $c --download; done   # only if data/raw is empty
 ```
 
@@ -37,6 +37,7 @@ for c in bottle metal_nut transistor; do .venv/bin/python scripts/prepare_data.p
   Python is pinned to 3.12; torch/torchvision come from the `pytorch-cu134` index.
 - DataLoader `num_workers` ≤ 3.
 - Metrics: use `inspection.evaluation.metrics` (`evaluate`, `auroc`, `average_precision`) for every model, so comparisons share one definition. Model scripts save per-image calibration and test scores in their `results/` JSON for CIs and Phase E.
+- Experiment scripts after the benchmark: `calibrate.py` (configs/decision.yaml), `robustness.py` (configs/robustness.yaml), `latency.py`; each writes under `results/` and refuses to overwrite. Decision thresholds always come from `inspection.decision.score_threshold`, never `np.quantile`.
 - Runs: model scripts take `--category` and `--run`, and write `results/<run>/<method>_<category>.json` plus `artifacts/<run>/{<method>,maps_<method>}_<category>.pt`. They refuse to replace an existing results file without `--overwrite`. A changed protocol gets a new run name (`benchmark_v2`, …); never overwrite a reported run. The 2026-12-11 bottle baseline files (`results/phaseA_*`, `phaseB_*`, `e1_bottle.json`, `artifacts/{autoencoder,patchcore}_bottle.pt`) keep their old names.
 
 ## Rules that must not be broken

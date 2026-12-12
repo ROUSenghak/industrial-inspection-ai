@@ -11,10 +11,10 @@ Phases follow the roadmap revised on 2026-12-12 (PROJECT_PLAN.md §4.2). Earlier
 | Environment, bottle data + EDA, AE and PatchCore-style on bottle (pre-revision) | ✅ complete and verified (2026-12-11) |
 | A. Consolidate (audit, `02_autoencoder.ipynb`) | ✅ complete and verified (2026-12-12) |
 | B. Benchmark, 3 categories (`benchmark_v1`, `04_benchmark.ipynb`) | ✅ complete and verified (2026-12-12) |
-| C. PaDiM (time-boxed) | ⏭ next |
-| E. Calibration and decisions | not started (recommended before D) |
-| D. Robustness | not started |
-| F. Streamlit app | not started |
+| C. PaDiM (time-boxed) | ⏭ skipped (optional; first in the cut order) |
+| E. Calibration and decisions (`05_calibration.ipynb`) | ✅ complete and verified (2026-12-12) |
+| D. Robustness (`robustness_v1`, `06_robustness.ipynb`) | ✅ complete and verified (2026-12-12) |
+| F. Streamlit app (`app/streamlit_app.py`), latency, docs | ✅ complete and verified (2026-12-12); UI refined (2026-12-12 evening) |
 
 ## How to resume in a new session
 
@@ -22,9 +22,92 @@ Phases follow the roadmap revised on 2026-12-12 (PROJECT_PLAN.md §4.2). Earlier
 cd ~/work/industrial-inspection-ai
 source scripts/env.sh && bash scripts/setup_env.sh
 for c in bottle metal_nut transistor; do .venv/bin/python scripts/prepare_data.py --category $c --download; done   # if data/raw is empty
-.venv/bin/python -m pytest -q          # expect: 37 passed, 1 skipped (on GPU machine)
+.venv/bin/python -m pytest -q          # expect: 68 passed, 1 skipped (on GPU machine)
 ```
 Then read the latest entry below and its "Next step".
+
+---
+
+## 2026-12-12 (evening): app UI refinement for demonstration [verified]
+
+Models, calibration, protocols and saved results unchanged (no retraining, no result file written).
+
+### Done
+- `app/streamlit_app.py` reorganized into **Inspection / Performance / Methodology** tabs; pure display helpers moved to
+  `app/ui.py` (labels, fixed-scale rendering, ground-truth outline, Altair colorbar and threshold chart, result tables).
+- Inspection: decision banner with the reason (p-value band), score, p-value and warm latency in one row; original,
+  localization overlay and anomaly map side by side; numerical colorbar (0, review threshold, REJECT threshold); the
+  part's score against the held-out normals with PASS / REVIEW / REJECT bands. Heatmap scale stays fixed per detector
+  and category ([0, REJECT threshold], saturating above); never normalized per image.
+- Test samples are blind by default (fixed shuffled order, "Sample k of n", random button, optional defect-type filter);
+  **Reveal ground truth** shows the label, the outcome (e.g. "Defect missed") and the mask outline; it resets on every new
+  inspection. Operator feedback reduced to an explicit verdict (normal / defective, nothing preselected) plus a comment.
+- Readable labels everywhere (Metal nut, Broken large, Blur σ = 2 px); file paths, run names and folder names removed
+  from the interface. Neutral primary colour in `.streamlit/config.toml` (Streamlit's red reads as REJECT).
+- Performance tab reads `benchmark_v1`, `calibration_v1` (selected policy), `robustness_v1` (selected product) and
+  `latency_v1` as saved.
+
+### Latency investigation [verified, Tesla T4]
+- The ~457 ms seen in the app was the **first** inspection after loading a detector. Measured directly: PatchCore bottle
+  first call 451 ms (model 432 ms), next four 59, 51, 43, 43 ms; a second PatchCore category then started at 43 ms (CUDA
+  already initialized); AE first call 39 ms, then 9–19 ms. Cause: CUDA / cuDNN kernel initialization on the first forward
+  pass, not the model.
+- Fix: `get_detector` runs one inspection on a blank image at load and returns its time; the app shows warm latency and
+  states the cold start separately (434 ms in an AppTest run, then 59 ms warm for the first real image).
+
+### Verified
+- pytest **68 passed, 1 skipped** (`tests/test_app.py`: 2 → 10 tests: fixed-scale rendering, outline, labels, charts,
+  saved-result tables, explicit verdict, ground-truth reveal and reset, tabs without paths or raw identifiers, upload of a
+  valid and an invalid file). Performance tables match docs/technical_report.md (e.g. PatchCore transistor 36/40 caught,
+  4/60 normals rejected).
+- `streamlit run` serves (health check OK) with the new config.
+- Light / dark: not checked in a browser (none in this container). Checked statically: decision banner white on
+  #2e7d32 / #b45309 / #c62828 has contrast 5.1 / 5.0 / 5.6; charts use the Streamlit theme; the chart's
+  decision-coloured label is 3.4–3.8:1 on the dark background (bold, redundant with the banner).
+
+### Next step
+- Look at the app in a browser in both themes before a demo; then the user decides on pushing the branch.
+
+## 2026-12-12 (afternoon): Phases E, D, F: calibration, robustness, app, latency, documentation [project complete]
+
+Branch `complete-inspection-system` (not pushed). PaDiM (Phase C) is **skipped** (decision log): it is optional and first in the plan's cut order.
+
+### Phase E: calibration and decisions [verified]
+- `src/inspection/decision/calibration.py`: conformal p-values, the equivalent order-statistic threshold, `Policy` and `decide` (PASS / HUMAN REVIEW / REJECT), Clopper-Pearson intervals, calibration-conditional FPR bound (Beta(k, n+1−k)), beta-binomial exchangeability test, `evaluate_policy`. All in NumPy + `math.lgamma` (no SciPy).
+- `configs/decision.yaml` (protocol `calibration_v1`, fixed from calibration sizes before any test decision): `balanced` (α_reject 0.025 → k = 1, α_review 0.10 → k = 4; app default), `cautious` (α_review 0.20), `binary` (no review band).
+- `scripts/calibrate.py` reads the `benchmark_v1` scores → `results/calibration_v1/summary.json`. `notebooks/05_calibration.ipynb` (executed, 4 s).
+- Tests: `tests/test_decision.py` (15: p-value definition, threshold ⇔ p-value rule, simulated marginal validity, boundaries, Clopper-Pearson known values, FPR bound vs Monte Carlo, beta-binomial pmf) and a reproducibility test of `calibrate.py`. pytest **53 passed, 1 skipped**.
+- Results (`balanced`, PatchCore): defects caught 63/63, 93/93, 36/40 (transistor: only 20/40 rejected, 19% review rate, 4 missed: misplaced 2, bent_lead 1, damaged_case 1). Normal false rejects 0/20, 2/22, 4/60 (expected 2.3%). AE misses 30% / 87% / 62%.
+- Calibration limits: REJECT can only mean "above the calibration maximum" (min p = 1/(n+1) ≈ 0.023); its false-reject rate is ≤ 6.6–6.9% with 95% confidence; a 1% target needs ~300 normals. The naive `np.quantile` threshold doubles false alarms at α = 0.025 (simulated 4.6% vs 2.25%).
+- Exchangeability: PatchCore test normals above the calibration max, pooled over 3 categories: 6 observed vs 2.3 expected, P = 0.08 (weak evidence of a train/test shift).
+
+### Phase D: robustness [verified; levels frozen in `configs/robustness.yaml` before scoring]
+- `src/inspection/evaluation/robustness.py` (`perturb`: brightness, contrast, blur, rotate, shift, noise; geometric ones reflect-pad and move the masks), `src/inspection/inference.py` (`load_detector`, `preprocess`, `inspect`: the single inference path), `scripts/robustness.py` → `results/robustness_v1/{method}_{category}.json` (13 conditions each, per-image scores). Total about 6 min on the T4. `notebooks/06_robustness.ipynb` (executed, 87 s).
+- Reproducibility: the clean condition, re-scored from `artifacts/benchmark_v1/`, matched the benchmark scores (assert, rtol 1e-4) for all six runs.
+- PatchCore ranking robust to brightness/contrast/blur σ=1 (|ΔAUROC| ≤ 0.012), but the fixed thresholds break: blur σ=2 and noise σ=0.05 → 100% of normals not passed in every category; brightness/contrast ×0.8 → 100% on bottle (white background turned grey). PatchCore never passes a defect on bottle/metal_nut in any condition, ≤ 5/40 on transistor (fails safe). AE fails unsafe: blur lowers scores, misses bottle 30→48%, transistor 62→88%.
+- Transistor misalignment: AUROC 0.929 → 0.733 (rotate 2°), 0.696 (shift 4 px), 0.616 (shift 8 px).
+- **Border diagnostic (found while checking a failure map):** 86% of transistor *calibration* normals (87% of test normals) have their map maximum in the 16 px border band, vs 5–9% for bottle/metal_nut. Interior-only scoring: transistor clean AUROC 0.994 (vs 0.929); geometric drops shrink (0.979 / 0.962 / 0.930 / 0.823) but remain; bottle/metal_nut shift-8 flag storms disappear (they were border/padding effects). **Not adopted** (seen on test); recorded as open decision 7.
+
+### Phase F: app, latency, docs [verified]
+- `app/streamlit_app.py`: category, detector (PatchCore recommended, AE flagged as baseline), policy, dataset example or upload; input, fixed-scale map, overlay above the review threshold, score, p-value, decision, latency, ground truth for dataset examples, operator feedback form, session history; append-only `app/data/{inspections,feedback}.csv` (git-ignored; `INSPECTION_APP_DATA` overrides). Handles missing artifacts (actionable error), unreadable uploads, non-square uploads (warning).
+- Verified: `streamlit run` serves (`/_stcore/health` ok); `tests/test_app.py` drives the real script with `AppTest` (both detectors: inspection, history, CSV, feedback); headless run on each category: bottle/good → PASS (p 0.558), metal_nut/color → REJECT (p 0.022), transistor/misplaced/000 → PASS (a known miss). No browser screenshot: Chromium lacks system libraries here (not installed).
+- `scripts/latency.py` → `results/latency_v1.json` (T4, 4 CPU threads; one image per call incl. PNG decode): p50 end to end PatchCore 51–101 ms GPU / 337–380 ms CPU; AE 31–68 / 40–80 ms; decode 20–49 ms; decision < 0.2 ms. First call after loading ≈ 0.4 s (warm-up).
+- `tests/test_inference.py` (preprocessing = dataset preprocessing for any PIL mode; actionable error on missing artifacts; loaded detectors reproduce benchmark scores on real images; input-shape check; perturbation shapes, ranges, mask alignment, determinism). pytest **60 passed, 1 skipped**.
+- Dependency added: streamlit 1.68.0 (`requirements.txt` re-exported).
+- Docs: `docs/technical_report.md` (problem, protocol, architectures, parameters, maths, workflows, results, trade-offs, failure cases, limitations, future work, reproduction), `docs/interview_guide.md`; README results and app sections; PROJECT_PLAN §5.3/§5.5, decision log, open decisions; AGENTS.md and MEMORY.md refreshed.
+
+### Problems found and fixed
+- The first draft of `scripts/latency.py` monkeypatched `torch.cuda.is_available` to skip GPU syncs on CPU runs, which would have broken later CUDA loads; replaced by a `device` field on `Detector`.
+- `calibrate.py` printed its output path relative to the repo, which failed for an absolute `run` path (found by the reproducibility test).
+- Widget lookups by index in `AppTest` were fragile; widgets now have keys.
+
+### Limitations
+- One seed and split; synthetic perturbations with reflect padding; review rates depend on the test mix; the calibration guarantee is marginal and the test normals show mild evidence against exchangeability (P = 0.08).
+- Small values (≤ 0.001) in `06` §4 can differ from the script's because some GPU kernels are not deterministic.
+- The work is committed on branch `complete-inspection-system`, **not pushed** (needs user approval; notebooks embed downscaled MVTec images).
+
+### Next step
+The definition of done is met. Optional, only if the user wants more: (1) `benchmark_v2` with a PatchCore border margin fixed from calibration evidence (report as exploratory); (2) drift monitoring in the app (median score of recent parts, share of operator-confirmed normals above the REJECT threshold); (3) PaDiM.
 
 ---
 

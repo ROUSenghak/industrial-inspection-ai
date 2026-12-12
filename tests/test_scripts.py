@@ -60,3 +60,19 @@ def test_smoke_test_gpu(tmp_path: Path) -> None:
     report = json.loads(out_json.read_text())
     assert "cuda" in report["devices"]
     assert report["all_passed"] is True
+
+
+def test_calibrate_reproduces_committed_summary(tmp_path: Path) -> None:
+    """calibrate.py is deterministic: re-running it on the committed benchmark scores gives the committed summary."""
+    import yaml
+
+    repo = SCRIPTS.parent
+    committed = repo / "results" / "calibration_v1" / "summary.json"
+    if not committed.exists():
+        pytest.skip("results/calibration_v1 not generated")
+    cfg = yaml.safe_load((repo / "configs" / "decision.yaml").read_text())
+    cfg["run"] = str(tmp_path)  # absolute path: results/<run> resolves into tmp_path
+    (tmp_path / "decision.yaml").write_text(yaml.safe_dump(cfg))
+    proc = _run("calibrate.py", "--config", str(tmp_path / "decision.yaml"))
+    assert proc.returncode == 0, proc.stderr
+    assert json.loads((tmp_path / "summary.json").read_text())["results"] == json.loads(committed.read_text())["results"]

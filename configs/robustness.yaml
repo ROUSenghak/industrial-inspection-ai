@@ -1,0 +1,24 @@
+# Robustness study, protocol robustness_v1 (experiment E2, PROJECT_PLAN.md §5.3). Levels fixed on 2026-12-12
+# before any perturbed image was scored, from what a fixed inspection station plausibly sees.
+# Only TEST images are perturbed (geometric changes move the masks identically). Models, calibration scores and
+# the decision policy stay the clean ones: this measures distribution shift, nothing is re-fitted or tuned.
+# Perturbations act on the 256x256 [0, 1] image, before any model-specific normalization.
+
+run: robustness_v1
+models_from: benchmark_v1
+policy: balanced                # from configs/decision.yaml
+noise_seed: 0
+
+perturbations:                  # name: [kind, level]
+  brightness_0.8: [brightness, 0.8]    # illumination drift: pixel values x 0.8
+  brightness_1.2: [brightness, 1.2]
+  contrast_0.8: [contrast, 0.8]        # blend towards / away from the mean grey level
+  contrast_1.2: [contrast, 1.2]
+  blur_1: [blur, 1.0]                  # slight defocus: Gaussian sigma in pixels (at 256 px)
+  blur_2: [blur, 2.0]
+  rotate_2: [rotate, 2.0]              # fixture misalignment: degrees, counter-clockwise
+  rotate_5: [rotate, 5.0]
+  shift_4: [shift, 4]                  # pixels right and down (at 256 px; 4 px = 14 px at 900 px)
+  shift_8: [shift, 8]
+  noise_0.02: [noise, 0.02]            # sensor noise: Gaussian std on the [0, 1] scale (about 5 / 255)
+  noise_0.05: [noise, 0.05]            # about 13 / 255

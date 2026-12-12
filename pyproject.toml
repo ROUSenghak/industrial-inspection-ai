@@ -5,8 +5,7 @@ description = "Industrial visual inspection on MVTec AD: autoencoder, PatchCore-
 readme = "README.md"
 # Pinned to 3.12: widest wheel coverage for the CV / VLM ecosystem used in later phases.
 requires-python = ">=3.12,<3.13"
-# Phase 0 dependencies only. Later phases add their own (faiss-cpu, timm, streamlit, ...)
-# with `uv add`, so the lockfile always reflects what is actually used.
+# Only what is actually used; add packages with `uv add` so the lockfile stays in sync.
 dependencies = [
     "torch==2.15.0",
     "torchvision",
@@ -15,6 +14,7 @@ dependencies = [
     "pillow>=13.0.0",
     "pandas>=3.1.2",
     "matplotlib>=3.11.2",
+    "streamlit>=1.68.0",
 ]
 
 [dependency-groups]

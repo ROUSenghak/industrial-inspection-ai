@@ -1,0 +1,152 @@
+{
+ "gpu": "Tesla T4",
+ "cpu_threads": 4,
+ "torch": "2.15.0+cu134",
+ "note": "one image per call; decode = PNG decode at the original resolution; model includes host-device transfers",
+ "rows": [
+  {
+   "category": "bottle",
+   "method": "autoencoder",
+   "device": "cuda",
+   "n": 50,
+   "decode_p50_ms": 23.02,
+   "preprocess_p50_ms": 6.37,
+   "model_p50_ms": 6.92,
+   "decision_p50_ms": 0.17,
+   "total_p50_ms": 36.55,
+   "total_p95_ms": 43.14
+  },
+  {
+   "category": "bottle",
+   "method": "autoencoder",
+   "device": "cpu",
+   "n": 10,
+   "decode_p50_ms": 22.8,
+   "preprocess_p50_ms": 5.78,
+   "model_p50_ms": 15.53,
+   "decision_p50_ms": 0.18,
+   "total_p50_ms": 43.99,
+   "total_p95_ms": 45.22
+  },
+  {
+   "category": "bottle",
+   "method": "patchcore",
+   "device": "cuda",
+   "n": 50,
+   "decode_p50_ms": 23.41,
+   "preprocess_p50_ms": 6.65,
+   "model_p50_ms": 25.39,
+   "decision_p50_ms": 0.17,
+   "total_p50_ms": 56.63,
+   "total_p95_ms": 64.53
+  },
+  {
+   "category": "bottle",
+   "method": "patchcore",
+   "device": "cpu",
+   "n": 10,
+   "decode_p50_ms": 23.34,
+   "preprocess_p50_ms": 6.49,
+   "model_p50_ms": 304.25,
+   "decision_p50_ms": 0.2,
+   "total_p50_ms": 337.32,
+   "total_p95_ms": 371.82
+  },
+  {
+   "category": "metal_nut",
+   "method": "autoencoder",
+   "device": "cuda",
+   "n": 50,
+   "decode_p50_ms": 20.17,
+   "preprocess_p50_ms": 4.08,
+   "model_p50_ms": 6.87,
+   "decision_p50_ms": 0.16,
+   "total_p50_ms": 31.35,
+   "total_p95_ms": 34.81
+  },
+  {
+   "category": "metal_nut",
+   "method": "autoencoder",
+   "device": "cpu",
+   "n": 10,
+   "decode_p50_ms": 20.0,
+   "preprocess_p50_ms": 3.83,
+   "model_p50_ms": 15.27,
+   "decision_p50_ms": 0.18,
+   "total_p50_ms": 39.51,
+   "total_p95_ms": 40.84
+  },
+  {
+   "category": "metal_nut",
+   "method": "patchcore",
+   "device": "cuda",
+   "n": 50,
+   "decode_p50_ms": 20.58,
+   "preprocess_p50_ms": 4.0,
+   "model_p50_ms": 25.73,
+   "decision_p50_ms": 0.17,
+   "total_p50_ms": 50.58,
+   "total_p95_ms": 55.2
+  },
+  {
+   "category": "metal_nut",
+   "method": "patchcore",
+   "device": "cpu",
+   "n": 10,
+   "decode_p50_ms": 20.87,
+   "preprocess_p50_ms": 4.23,
+   "model_p50_ms": 315.7,
+   "decision_p50_ms": 0.19,
+   "total_p50_ms": 342.72,
+   "total_p95_ms": 376.91
+  },
+  {
+   "category": "transistor",
+   "method": "autoencoder",
+   "device": "cuda",
+   "n": 50,
+   "decode_p50_ms": 48.86,
+   "preprocess_p50_ms": 11.51,
+   "model_p50_ms": 6.96,
+   "decision_p50_ms": 0.17,
+   "total_p50_ms": 67.63,
+   "total_p95_ms": 73.85
+  },
+  {
+   "category": "transistor",
+   "method": "autoencoder",
+   "device": "cpu",
+   "n": 10,
+   "decode_p50_ms": 49.63,
+   "preprocess_p50_ms": 11.29,
+   "model_p50_ms": 18.36,
+   "decision_p50_ms": 0.19,
+   "total_p50_ms": 79.83,
+   "total_p95_ms": 84.49
+  },
+  {
+   "category": "transistor",
+   "method": "patchcore",
+   "device": "cuda",
+   "n": 50,
+   "decode_p50_ms": 48.99,
+   "preprocess_p50_ms": 10.95,
+   "model_p50_ms": 40.89,
+   "decision_p50_ms": 0.18,
+   "total_p50_ms": 101.26,
+   "total_p95_ms": 110.14
+  },
+  {
+   "category": "transistor",
+   "method": "patchcore",
+   "device": "cpu",
+   "n": 10,
+   "decode_p50_ms": 49.22,
+   "preprocess_p50_ms": 11.33,
+   "model_p50_ms": 316.4,
+   "decision_p50_ms": 0.2,
+   "total_p50_ms": 379.54,
+   "total_p95_ms": 398.01
+  }
+ ]
+}

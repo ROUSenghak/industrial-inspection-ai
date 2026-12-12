@@ -1,0 +1,29 @@
+# Decision policies, protocol calibration_v1 (PROJECT_PLAN.md §5.5). Fixed on 2026-12-12 from the
+# calibration-set sizes only (n = 42-44 normals per category), before any test decision was computed.
+#
+# A part's conformal p-value p = (1 + #{calibration scores >= s}) / (n + 1) is compared with two levels:
+#   p <= alpha_reject                 -> REJECT        (score above all but a few calibration normals)
+#   alpha_reject < p <= alpha_review  -> HUMAN REVIEW
+#   p >  alpha_review                 -> PASS
+# For a normal part exchangeable with the calibration normals, P(REJECT) <= alpha_reject and
+# P(not PASS) <= alpha_review (marginal guarantee). Nothing here bounds the miss rate on defects.
+#
+# With n = 42-44 the smallest possible p-value is 1/(n+1) = 0.022-0.023, so alpha_reject = 0.025
+# means "REJECT only above every calibration normal". A lower alpha_reject would make REJECT impossible.
+
+run: calibration_v1
+scores_from: benchmark_v1          # calibration and test image scores saved by the benchmark scripts
+default_policy: balanced
+
+policies:
+  balanced:                        # the app's default
+    alpha_reject: 0.025            # k = 1: above the calibration maximum
+    alpha_review: 0.10             # k = 4: above the 4th-highest calibration score
+  cautious:                        # more parts to review, fewer defects passed automatically
+    alpha_reject: 0.025
+    alpha_review: 0.20             # k = 8-9
+  binary:                          # no review band: a plain accept / reject rule, for comparison
+    alpha_reject: 0.025
+    alpha_review: 0.025
+
+confidence: 0.95                   # Clopper-Pearson intervals and the calibration-conditional FPR bound
