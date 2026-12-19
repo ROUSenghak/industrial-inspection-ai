@@ -168,6 +168,7 @@ Plausible, mild changes of a fixed inspection station, two levels each, applied 
 | 2026-12-12 | App UI refined for demonstration: three tabs (Inspection, Performance, Methodology); blind test samples with ground truth revealed on demand; explicit operator verdict (no preselected answer); numerical colorbar and a score-vs-threshold chart; Performance tab reads the saved result files and recomputes nothing; display helpers in `app/ui.py` | the decision and the localization are what an operator and an interviewer look at first; a preselected verdict biases feedback; showing the saved numbers avoids a second source of truth |
 | 2026-12-12 | App runs one warm-up inspection when it loads a detector and reports the cold start separately | the 0.4–0.45 s first-call latency is CUDA / cuDNN initialization, not the model's steady-state cost (38–59 ms after it) |
 | 2026-12-12 | Streamlit is the only dependency added | everything else reuses NumPy, PyTorch, Pillow, matplotlib |
+| 2026-12-19 | [decision] Offer a private offline walkthrough from the existing notebook and a read-only score replay in Streamlit | Demonstrate a fixed model under three policies without storing model weights on a presentation laptop. Only live inspections can record verdicts. |
 
 ## 7. Open decisions
 

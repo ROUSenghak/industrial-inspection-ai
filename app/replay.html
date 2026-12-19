@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<title>Industrial inspection · Benchmark replay</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#17272e;--muted:#52656e;--line:#cfd9dd;--accent:#075e74;--bg:#f8faf9}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1080px,93%);margin:0 auto;padding:24px 0 42px}
+header,.controls,.verdict,.legend,.step{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{border-bottom:2px solid var(--ink);padding-bottom:14px}
+h1,h2,h3,p,figure{margin:0}
+h1{font-size:clamp(23px,3vw,34px);line-height:1.15;letter-spacing:-.04em}
+h2{font-size:20px;letter-spacing:-.025em}
+header p,.eyebrow{font-size:11px;letter-spacing:.13em;text-transform:uppercase;font-weight:700;color:var(--accent)}
+header p{text-align:right}
+small,.legend,.note,footer{font-size:14px;color:var(--muted)}
+.controls{padding:18px 0;align-items:end;gap:22px}
+label{display:block;color:var(--muted);font-size:13px;font-weight:600;margin-bottom:5px}
+.case{flex:1}
+button,select{cursor:pointer;background:white;border:1px solid #aebdc3;border-radius:4px;padding:8px 12px;color:var(--ink);font:inherit;font-weight:550;min-height:42px}
+select{width:100%}
+button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #3789b2;outline-offset:3px}
+button:hover{background:#e8f2f4}
+.policies{display:flex}
+.policies button{border-radius:0;font-size:15px;margin-left:-1px}
+.policies button:first-child{border-radius:4px 0 0 4px;margin-left:0}
+.policies button:last-child{border-radius:0 4px 4px 0}
+.policies [aria-pressed=true]{color:white;background:var(--accent);border-color:var(--accent)}
+.step{gap:6px}
+.step button{font-size:18px;line-height:1;padding:5px 16px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+h3{font-size:16px;font-weight:650;margin-bottom:8px}
+.crop{width:100%;aspect-ratio:1;overflow:hidden;position:relative;background:#fbe9e3}
+.crop img{position:absolute;width:369.130435%;height:auto;max-width:none;display:block}
+.verdict{margin:10px 0 2px;font-size:18px;letter-spacing:-.01em;font-weight:700;gap:5px;flex-wrap:wrap}
+.verdict small{font-weight:500;letter-spacing:0}
+.pass{color:#17643d}.reject{color:#ac3227}.review{color:#8a5003}
+.legend{border-top:1px solid var(--line);margin-top:16px;padding:11px 0;flex-wrap:wrap}
+.legend i{display:inline-block;width:12px;height:12px;border:2px solid #257de0;margin-right:6px;vertical-align:-1px}
+.scale{display:inline-block;width:100px;height:10px;margin:0 6px;background:linear-gradient(to right,#fff5f0,#fcbba1,#fb6a4a,#cb181d,#67000d)}
+#finding{font:500 clamp(20px,2.1vw,25px)/1.32 Georgia,serif;letter-spacing:-.01em;margin:8px 0 6px}
+section{margin-top:24px;border-top:1px solid var(--ink);padding-top:16px}
+table{width:100%;border-collapse:collapse;font-size:15px;margin:12px 0 10px}
+th,td{text-align:right;padding:8px;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--muted);font-weight:600}
+td:first-child,th:first-child{text-align:left;padding-left:0}
+details{border-top:1px solid var(--line);margin:22px 0 12px;padding-top:12px}
+summary{cursor:pointer;font-weight:600}
+details p{max-width:85ch;margin-top:10px}
+footer{padding-top:8px;font-size:12px}
+@media(min-width:950px) and (max-height:850px){main{width:min(960px,93%);padding-top:14px}.controls{padding:12px 0}.legend{margin-top:10px}section{margin-top:16px}}
+@media(min-width:950px) and (max-height:850px){
+  .grid{max-width: min(100%,calc(300vh - 1510px));min-width:720px;margin:auto}
+  .verdict{margin:5px 0 0;font-size:16px}
+  .grid small{font-size:13px}
+  .legend{padding:7px 0}
+  #finding{font-size:21px;margin:2px 0}
+  section{margin-top:10px;padding-top:8px}
+  table{margin:4px 0}th,td{padding:5px}
+}
+@media(max-width:850px){.controls{flex-wrap:wrap;gap:12px}.case{flex-basis:70%}.grid{gap:12px}.verdict{font-size:15px}small,.note,.legend{font-size:13px}header{flex-wrap:wrap}header p{text-align:left}}
+@media(max-width:620px){main{padding-top:14px}.case{flex-basis:100%}.policies button{font-size:13px;padding:7px}.step button{padding:5px 10px}.grid{grid-template-columns:1fr 1fr}.grid figure:first-child{grid-column:span 2;display:grid;grid-template-columns:45% 1fr;gap:12px;align-items:center}.grid figure:first-child h3{display:none}.verdict{display:grid}h3{font-size:14px}td,th{font-size:12px;padding:5px 2px}header{gap:5px}.legend{gap:5px}.scale{width:52px}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Industrial inspection</h1><p>Benchmark replay · Saved predictions</p></header>
+<div class="controls">
+<div class="case"><label for="case">Annotated test case</label><select id="case"></select></div>
+<div class="step"><button id="prev" aria-label="Previous case">←</button><button id="next" aria-label="Next case">→</button></div>
+<div><label id="policy-label">Decision policy</label><div class="policies" role="group" aria-labelledby="policy-label">
+<button data-policy="balanced">Balanced</button><button data-policy="cautious">Cautious</button><button data-policy="binary">Binary</button>
+</div></div>
+</div>
+<div class="grid" id="grid"></div>
+<div class="legend"><span><i></i>Blue outline = annotated defect</span><span>Relative anomaly score &nbsp; 0 <span class="scale"></span> 2×</span></div>
+<div aria-live="polite"><p id="finding"></p><p id="rule" class="note"></p></div>
+<section>
+<h2 id="overview"></h2>
+<table><thead><tr><th>Detector</th><th>Defects missed</th><th>Sent to review</th><th>Normals rejected</th></tr></thead><tbody id="metrics"></tbody></table>
+<p class="note" id="tradeoff"></p>
+</section>
+<details><summary>How to read the results</summary>
+<p>Both detectors fit normal parts. The autoencoder scores reconstruction errors. The PatchCore-style detector measures how far a patch is from its nearest stored normal example. Red shows larger local scores. Each map is divided by that detector’s largest calibration score for the product. The scale saturates at twice that value.</p>
+<p>The highest local score determines the image score. Its p-value is (1 + number of calibration scores at least as high) divided by (1 + number of calibration images). A small p-value means the score is unusual among normal parts. It does not estimate the probability of a defect.</p>
+<p>All 12 illustrated cases are defective. The notebook sampled one case per defect type, then included each detector’s lowest-scoring defective case for each product. The table uses the entire test split for the selected product, including normal parts. The model outputs are fixed. Only the decision policy changes.</p>
+</details>
+<footer>MVTec AD · Images and maps from notebook 04, benchmark_v1 · Decisions from calibration_v1 · Offline replay, no live inference</footer>
+</main>
+<script>
+const data=__BENCHMARK__;
+const byId=id=>document.getElementById(id);
+const products={metal_nut:"Metal nut",transistor:"Transistor"};
+const names={autoencoder:"Autoencoder",patchcore:"PatchCore-style"};
+const labels={bent:"Bent edge",scratch:"Scratch",color:"Discoloration",flip:"Flipped nut",bent_lead:"Bent lead",cut_lead:"Cut lead",damaged_case:"Damaged case",misplaced:"Misplaced transistor"};
+const order=[0,6,11,3,7,8,1,2,4,5,9,10];
+const menu=byId("case");
+let policy="balanced";
+const title=c=>labels[c.path.split("/")[2]];
+order.forEach((v,i)=>{
+  const c=data.examples[v];
+  menu.add(new Option(String(i+1).padStart(2,"0")+"   "+products[c.product]+" · "+title(c)+" / "+c.path.split("/")[3].slice(0,3),v));
+});
+const sum=counts=>Object.values(counts).reduce((a,b)=>a+b,0);
+function draw(){
+  const c=data.examples[menu.value], product=products[c.product], grid=byId("grid");
+  document.querySelectorAll("[data-policy]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.policy===policy));
+  grid.replaceChildren();
+  ["image","autoencoder","patchcore"].forEach((m,i)=>{
+    const figure=document.createElement("figure");
+    const name=names[m]||"Annotated image";
+    const result=c[m], decision=result?.decision[policy];
+    const color=decision==="PASS"?"pass":decision==="REJECT"?"reject":"review";
+    const caption=result
+      ? '<div class="verdict"><span class="'+color+'">'+decision+'</span><small>p = '+result.p.toFixed(3)+'</small></div><small>Score '+Number(result.score.toPrecision(4))+' · '+result.ratio.toFixed(2)+'× calibration max</small>'
+      : '<div class="verdict">'+title(c)+'</div><small>Ground truth · Defective</small>';
+    figure.innerHTML='<h3>'+name+'</h3><div class="crop"><img></div><figcaption>'+caption+'</figcaption>';
+    const img=figure.querySelector("img");
+    img.alt=title(c)+" · "+name;
+    img.src="data:image/png;base64,"+data.figures[c.product];
+    img.style.left=(-[11,250,490][i]/230*100)+"%";
+    img.style.top=(-[43,318,593,868,1143,1418][c.row]/230*100)+"%";
+    grid.append(figure);
+  });
+  const a=c.autoencoder.decision[policy], b=c.patchcore.decision[policy];
+  const verb={"PASS":"misses the defect","REJECT":"rejects the part","HUMAN REVIEW":"requests a review"};
+  byId("finding").textContent=a===b?({"PASS":"Both detectors miss this defect.","REJECT":"Both detectors reject the part.","HUMAN REVIEW":"Both detectors send this part to an operator."})[a]:
+    "The autoencoder "+verb[a] + ". The PatchCore-style detector "+verb[b]+".";
+  const {alpha_reject:low,alpha_review:high}=data.policies[policy];
+  byId("rule").textContent="Reject if p ≤ "+low+". "+(low<high?"Review if "+low+" < p ≤ "+high+". ":"")+"Pass if p > "+high+". Each detector uses "+c.patchcore.n+" held-out normal parts.";
+  const counts=data.counts[c.product], pc=counts.patchcore[policy];
+  const N=sum(pc.normal)+sum(pc.defective);
+  byId("overview").textContent=product+" · All "+N+" test parts";
+  byId("metrics").replaceChildren();
+  for(const m of Object.keys(names)){
+    const {normal,defective}=counts[m][policy], row=byId("metrics").insertRow();
+    [names[m],defective.PASS+" / "+sum(defective),(normal["HUMAN REVIEW"]+defective["HUMAN REVIEW"])+" / "+N,normal.REJECT+" / "+sum(normal)].forEach(v=>row.insertCell().textContent=v);
+  }
+  byId("tradeoff").textContent="Of "+sum(pc.defective)+" defective parts, the PatchCore-style detector rejects "+pc.defective.REJECT+", sends "+pc.defective["HUMAN REVIEW"]+" to review and misses "+pc.defective.PASS+".";
+}
+menu.onchange=draw;
+function move(n){menu.selectedIndex=(menu.selectedIndex+n+order.length)%order.length;draw()}
+byId("prev").onclick=()=>move(-1);
+byId("next").onclick=()=>move(1);
+document.querySelectorAll("[data-policy]").forEach(b=>b.onclick=()=>{policy=b.dataset.policy;draw()});
+draw();
+</script>
+</body></html>

@@ -14,10 +14,10 @@ export TORCH_HOME="${INSPECTION_TORCH_HOME:-$HOME/.cache/torch}"
 # (e.g. 104), so PyTorch/OpenMP default to ~52 threads and get throttled.
 # Measured on Phase 0: 1024x1024 fp32 matmul 20 GFLOPS (52 threads) -> 286 GFLOPS (4).
 if [ -z "${OMP_NUM_THREADS:-}" ]; then
-    if read -r _quota _period < /sys/fs/cgroup/cpu.max 2>/dev/null && [ "$_quota" != "max" ]; then
+    if [ -r /sys/fs/cgroup/cpu.max ] && read -r _quota _period < /sys/fs/cgroup/cpu.max && [ "$_quota" != "max" ]; then
         OMP_NUM_THREADS=$(( _quota / _period )); [ "$OMP_NUM_THREADS" -ge 1 ] || OMP_NUM_THREADS=1
     else
-        OMP_NUM_THREADS=$(nproc)
+        OMP_NUM_THREADS=$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 1)
     fi
     unset _quota _period
 fi

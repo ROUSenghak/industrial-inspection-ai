@@ -2,7 +2,7 @@
 
 Short snapshot for resuming work. Keep it current and concise: replace stale lines rather than appending. Full history is in [PROGRESS.md](PROGRESS.md); scope and decisions are in [PROJECT_PLAN.md](PROJECT_PLAN.md).
 
-_Last updated: 2026-12-12 (evening)_
+_Last updated: 2026-12-19_
 
 ## Current state
 
@@ -10,9 +10,9 @@ _Last updated: 2026-12-12 (evening)_
 - Key numbers: confirmatory macro image AUROC PatchCore **0.963 [0.932, 0.986]**, AE 0.595. `balanced` policy (α_reject 0.025 = above calibration max, α_review 0.10): PatchCore catches 100% / 100% / 90% of defects, false rejects 0/20, 2/22, 4/60. Fixed thresholds break under blur σ=2 / noise σ=0.05 (PatchCore fails safe, AE fails unsafe).
 - Transistor's PatchCore normal scores peak in the 16 px image border (86% of calibration images); border exclusion **not adopted** (seen on test). Open decision 7 (a `benchmark_v2`).
 - Notebooks: 01 data, 02 AE, 03 PatchCore, 04 benchmark, 05 calibration, 06 robustness (all executed end to end).
-- App (UI refined 2026-12-12 evening): tabs Inspection / Performance / Methodology, helpers in `app/ui.py`, blind samples with ground-truth reveal, explicit verdict, warm-up at detector load (cold start ~0.43–0.45 s on T4 is CUDA init; warm PatchCore ~40–60 ms). Not yet viewed in a browser (light/dark).
-- Last check: pytest **68 passed, 1 skipped**; GPU **Tesla T4**; `streamlit run app/streamlit_app.py` serves.
-- Git: branch **`complete-inspection-system`** (phases E, D, F, docs, UI refinement) is **pushed** to origin (2026-12-12); not merged: `main` = `origin/main` at `ba7a49d`. Public repo `ROUSenghak/industrial-inspection-ai`; repo-local identity with the GitHub noreply email. Push and merge need user approval (notebooks embed downscaled MVTec images).
+- Demo [verified] — see [docs/demo.md](docs/demo.md). The offline HTML uses notebook 04 plots. Streamlit can replay saved scores without model files or use live inference with matching artifacts and results. The published results remain unchanged.
+- Git [verified] — PR #1 merged `complete-inspection-system` into `main` at `28b43c5`. Demo work belongs on `demo/inspection`. Keep the generated replay private.
+- Checks [verified] — see the latest PROGRESS entry for CPU and browser coverage. Real model and CUDA checks still require the prepared machine.
 
 ## Gotchas
 
@@ -24,12 +24,11 @@ _Last updated: 2026-12-12 (evening)_
 - Thresholds: use `decision.score_threshold` (conformal order statistic), never `np.quantile` (about 2× the false alarms at n ≈ 43).
 - Small sets: about 43 calibration normals → min p ≈ 0.023; transistor has 10 test images per defect type. Don't read 1–2 image differences as evidence.
 - metal_nut is not rotation-aligned; transistor is aligned (misalignment is anomalous to PatchCore).
-- App tests use `AppTest` with widget keys (sidebar elements come after the main area in `at.button`, so use keys); `INSPECTION_APP_DATA` keeps test logs out of `app/data/`. No browser for screenshots in this container (Chromium lacks system libraries).
+- App tests use `AppTest` with widget keys (sidebar elements come after the main area in `at.button`, so use keys); `INSPECTION_APP_DATA` keeps test logs out of `app/data/`. Check both browser themes for display changes.
 - Timings vary about 10% between runs on the same GPU; never compare across GPU types.
 - Notebook style rules are in AGENTS.md. Interpretation text is written from executed outputs.
 
 ## Open decisions (need the user)
 
-1. Merge branch `complete-inspection-system` into `main` (pushed, not merged).
-2. S3 bucket/prefix (`AWS_WORKING_DIRECTORY_PATH` empty). Not blocking: artifacts regenerate deterministically.
-3. Optional follow-ups: `benchmark_v2` with a border margin; drift monitoring in the app; PaDiM.
+1. S3 bucket/prefix (`AWS_WORKING_DIRECTORY_PATH` empty). Not blocking: artifacts regenerate deterministically.
+2. Optional follow-ups: `benchmark_v2` with a border margin; drift monitoring in the app; PaDiM.
