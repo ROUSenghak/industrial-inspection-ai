@@ -39,6 +39,7 @@ results/**/heatmaps/
 
 # --- Python / tooling ---
 .venv
+.venv-demo/
 __pycache__/
 *.py[cod]
 *.egg-info/

@@ -6,6 +6,7 @@ Pure functions (no Streamlit calls) so they can be unit-tested without running t
 from __future__ import annotations
 
 import json
+from hashlib import sha256
 from pathlib import Path
 
 import altair as alt
@@ -13,12 +14,30 @@ import matplotlib
 import numpy as np
 import pandas as pd
 
-from inspection.decision import PASS, REJECT, REVIEW
+from inspection.decision import PASS, REJECT, REVIEW, Policy, conformal_pvalues, decide
 
 COLORS = {PASS: "#2e7d32", REVIEW: "#b45309", REJECT: "#c62828"}  # white text passes WCAG AA on all three
 NEUTRAL = "#8a8f98"  # readable on light and dark backgrounds
 CMAP = "inferno"
 TRUTH_RGB = (0.0, 0.9, 0.46)  # ground-truth outline, distinct from the red prediction overlay
+
+
+def upload_id(payload: bytes) -> str:
+    """Different uploads can share both the same filename and the same dimensions."""
+    return sha256(payload).hexdigest()
+
+
+def replay(run: dict, path: str, policy: Policy) -> dict:
+    """Apply the existing policy to a saved test score using only that run's calibration set."""
+    score = run["test_image_scores"][path]
+    p = float(conformal_pvalues(run["calibration_image_scores"], [score])[0])
+    return {"score": score, "p": p, "decision": str(decide([p], policy)[0])}
+
+
+def policy_text(policy: Policy) -> str:
+    low, high = policy.alpha_reject, policy.alpha_review
+    review = f"Review if {low:g} < p ≤ {high:g}. " if low < high else ""
+    return f"Reject if p ≤ {low:g}. {review}Pass if p > {high:g}."
 
 
 def label(name: str) -> str:
@@ -49,7 +68,8 @@ def outline(mask: np.ndarray, width: int = 2) -> np.ndarray:
     m = mask.astype(bool)
     inner = m.copy()
     for _ in range(width):
-        inner = inner & np.roll(inner, 1, 0) & np.roll(inner, -1, 0) & np.roll(inner, 1, 1) & np.roll(inner, -1, 1)
+        padded = np.pad(inner, 1, constant_values=False)
+        inner &= padded[2:, 1:-1] & padded[:-2, 1:-1] & padded[1:-1, 2:] & padded[1:-1, :-2]
     return m & ~inner
 
 
@@ -75,11 +95,11 @@ def colorbar(t_review: float, t_reject: float, n: int = 64) -> alt.Chart:
     edges = np.linspace(0, t_reject, n + 1)
     colors = [matplotlib.colors.to_hex(c) for c in matplotlib.colormaps[CMAP](np.linspace(0, 1, n))]
     df = pd.DataFrame({"a": edges[:-1], "b": edges[1:], "c": colors})
-    axis = alt.Axis(values=[0, t_review, t_reject], format=".3g", title=None, labelFlush=True)
+    axis = alt.Axis(values=sorted({0, t_review, t_reject}), format=".3g", title=None, labelFlush=True)
     return (alt.Chart(df).mark_rect()
             .encode(x=alt.X("a:Q", scale=alt.Scale(domain=[0, t_reject], nice=False), axis=axis), x2="b",
                     color=alt.Color("c:N", scale=None))
-            .properties(height=12))
+            .properties(height=52))
 
 
 def threshold_chart(cal: list[float], score: float, t_review: float, t_reject: float, decision: str) -> alt.LayerChart:
@@ -89,9 +109,11 @@ def threshold_chart(cal: list[float], score: float, t_review: float, t_reject: f
     lo, hi = lo - pad, hi + pad
     x_scale = alt.Scale(domain=[lo, hi], nice=False, zero=False)
     zones = pd.DataFrame({"a": [lo, t_review, t_reject], "b": [t_review, t_reject, hi], "zone": [PASS, REVIEW, REJECT]})
+    zones = zones[zones.a < zones.b]
+    active = zones.zone.tolist()
     bands = alt.Chart(zones).mark_rect(opacity=0.18).encode(
         x=alt.X("a:Q", scale=x_scale, title="Anomaly score"), x2="b",
-        color=alt.Color("zone:N", scale=alt.Scale(domain=list(COLORS), range=list(COLORS.values())),
+        color=alt.Color("zone:N", scale=alt.Scale(domain=active, range=[COLORS[d] for d in active]),
                         legend=alt.Legend(orient="top", title=None, symbolType="square")),
         tooltip=[alt.Tooltip("zone:N", title="Decision"), alt.Tooltip("a:Q", title="From", format=".4g")])
     normals = alt.Chart(pd.DataFrame({"s": cal})).mark_tick(color=NEUTRAL, thickness=1.5, size=26).encode(
@@ -102,7 +124,7 @@ def threshold_chart(cal: list[float], score: float, t_review: float, t_reject: f
     text = alt.Chart(part).mark_text(align="left" if left else "right", dx=6 if left else -6, baseline="top", dy=2,
                                      fontWeight="bold", color=COLORS[decision]).encode(
         x=alt.X("s:Q", scale=x_scale), y=alt.value(0), text="t:N")
-    return (bands + normals + rule + text).properties(height=100)
+    return (bands + normals + rule + text).properties(height=165)
 
 
 # --- Saved results (Performance tab) ---------------------------------------------------------------------------
@@ -123,7 +145,7 @@ def detection_rows(res: dict, categories: list[str], detectors: dict[str, str]) 
         for m, name in detectors.items():
             b = res["benchmark"][f"{m}_{c}"]
             tm, ci = b["test_metrics"], b["test_metrics_ci95"]["image_auroc"]
-            rows.append({"Product": label(c), "Detector": name, "Image AUROC": tm["image_auroc"],
+            rows.append({"Product": label(c), "Detector": name, "Image AUROC": tm["image_auroc"], "Image AP": tm["image_ap"],
                          "95% CI": f"{ci[0]:.3f} – {ci[1]:.3f}", "Pixel AUROC": tm["pixel_auroc"], "Pixel AP": tm["pixel_ap"],
                          "Set": "confirmatory" if c in summary["confirmatory"] else "exploratory"})
     return rows

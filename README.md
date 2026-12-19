@@ -1,19 +1,28 @@
 # Industrial Inspection AI
 
-An industrial visual inspection system built on the [MVTec AD](https://www.mvtec.com/research-teaching/datasets/mvtec-ad) dataset. It:
+Can a detector trained on normal parts catch a defect it has never seen? This project compares a convolutional
+autoencoder with a PatchCore-style detector on [MVTec AD](https://www.mvtec.com/research-teaching/datasets/mvtec-ad).
+It localizes suspected defects and routes parts to PASS, HUMAN REVIEW or REJECT. A separate set of normal images
+sets the decision thresholds. The test set measures missed defects, false alarms and review workload.
 
-1. **detects** defective products with models fitted on normal images only: a CNN autoencoder trained from scratch (reconstruction) and a PatchCore-style detector (nearest neighbour on pretrained features),
-2. **localizes** suspicious regions with pixel-level anomaly maps,
-3. **benchmarks** the detectors on three product categories (bottle, metal_nut, transistor) with confidence intervals, per-defect results and cost,
-4. **tests robustness** to plausible acquisition changes (illumination, blur, small misalignment),
-5. **decides** PASS / HUMAN REVIEW / REJECT from thresholds and conformal p-values calibrated on held-out normal images, never on the test set,
-6. **presents** everything in a Streamlit inspection application with operator feedback and history.
+[Demo walkthrough](docs/demo.md) · [Technical report](docs/technical_report.md) · [Interview guide](docs/interview_guide.md)
 
-It is a personal master's-level engineering project: the emphasis is on understanding each method, honest evaluation and a finished system.
+## Try the demo
 
-> **Status (2026-12-12): complete.** Benchmark, calibrated decisions, robustness study and app are implemented, tested
-> (60 tests) and documented. PaDiM, planned as optional, was not implemented. Full write-up:
-> [docs/technical_report.md](docs/technical_report.md); interview preparation: [docs/interview_guide.md](docs/interview_guide.md).
+- **Offline presentation.** Open the exported HTML in a browser. It contains 12 annotated cases with both heatmaps,
+  three decision policies and full test counts for metal nuts and transistors. It replays saved predictions.
+  The [export instructions](docs/demo.md) need only the existing notebook and saved results in this checkout.
+  The generated file contains MVTec figures and stays outside Git.
+- **Explore all 298 test cases.** From a clean checkout, use the commands below. The Streamlit app opens in
+  Saved scores mode without training, raw images, PyTorch or a GPU. It uses the original calibration scores,
+  supports blind samples and reveals ground truth on request.
+- **Inspect a new image.** See [live inspection](#inspection-app) for model and data requirements.
+
+```bash
+python3.12 -m venv .venv-demo
+.venv-demo/bin/python -m pip install streamlit==1.68.0 matplotlib numpy pandas pillow pyyaml altair
+.venv-demo/bin/python -m streamlit run app/streamlit_app.py
+```
 
 ## Results at a glance
 
@@ -30,8 +39,8 @@ transistor are confirmatory.
 | End-to-end inspection, p50 (GPU / 4 CPU threads) | 31–68 / 40–80 ms | 51–101 / 337–380 ms |
 
 - **Decisions** ([05_calibration](notebooks/05_calibration.ipynb)): split-conformal p-values on 42–44 held-out normals per
-  category. REJECT can only mean "above every calibration normal" (min p ≈ 0.023). Its false-reject rate is 2.3% on
-  average and at most about 7% with 95% confidence. The p-value is a rank, not a probability of defect.
+  category. REJECT can only mean "above every calibration normal" (min p ≈ 0.023). Under exchangeable normal scores with no ties, the marginal false-reject rate is about 2.3%.
+  Under independent, identically distributed continuous scores, the 95% upper bound for a fixed calibration draw is about 7%. The p-value is a rank, not a probability of defect.
 - **Robustness** ([06_robustness](notebooks/06_robustness.ipynb)): PatchCore's ranking survives mild lighting and focus
   changes, but fixed thresholds do not. Blur σ = 2 px or noise σ = 0.05 sends every normal part to review or reject (it
   fails safe), while the autoencoder fails unsafe. On transistor, normal scores are dominated by the image border.
@@ -39,6 +48,12 @@ transistor are confirmatory.
   and [03](notebooks/03_patchcore.ipynb), data in [01](notebooks/01_dataset_exploration.ipynb).
 
 ## Inspection app
+
+Use a machine with the project environment for live inference. The default live run is `benchmark_v1`.
+The app needs the checkpoint or memory bank and calibration JSON from the **same run**. PatchCore-style
+also needs the WideResNet weights. Test images and annotations are local. With a model but no local images,
+upload a matching part or select Saved scores.
+
 
 ```bash
 source scripts/env.sh
@@ -55,8 +70,7 @@ Then open http://localhost:8501 (on SSP Cloud, through the service's port forwar
 - **Performance**: the saved `benchmark_v1`, `calibration_v1`, `robustness_v1` and `latency_v1` results, read as is.
 - **Methodology**: the autoencoder, PatchCore-style detector and conformal calibration in a few paragraphs.
 
-Inspections and verdicts are appended to `app/data/*.csv` (git-ignored). It needs `artifacts/benchmark_v1/` (rebuilt
-by the training commands below) and the committed `results/`. Display helpers live in `app/ui.py`; the theme colour is
+Live inspections and verdicts are appended to `app/data/*.csv` (git-ignored). Replays never write to these logs. Display helpers live in `app/ui.py`; the theme colour is
 in `.streamlit/config.toml` (read when the app is started from the repository root).
 
 ## Quickstart (SSP Cloud / Linux with NVIDIA GPU)
@@ -67,7 +81,7 @@ source scripts/env.sh                       # caches off the small volume, CPU t
 bash scripts/setup_env.sh                   # builds the venv from uv.lock (~1 min with warm cache)
 .venv/bin/python scripts/env_diagnostic.py --network
 .venv/bin/python scripts/torch_smoke_test.py
-.venv/bin/python -m pytest -q                # 60 passed, 1 skipped on the GPU machine
+.venv/bin/python -m pytest -q
 ```
 
 Then get the data (bottle 156 MB, metal_nut 157 MB, transistor 384 MB; SHA-256 checked) and the committed split manifests:
@@ -75,21 +89,20 @@ Then get the data (bottle 156 MB, metal_nut 157 MB, transistor 384 MB; SHA-256 c
 for c in bottle metal_nut transistor; do .venv/bin/python scripts/prepare_data.py --category $c --download; done
 ```
 
-Train and evaluate the detectors, one model per category (protocol `benchmark_v1`; autoencoder about 2.5 min, PatchCore-style about 1 min per category on a T4):
+For a new live run, use a fresh name. The benchmark JSON files already exist in a clean clone, so training
+with the default name would stop to protect the published results. The example below trains both models
+for one product. Repeat for other categories if needed.
 ```bash
-for c in bottle metal_nut transistor; do
-  .venv/bin/python scripts/train_patchcore.py --category $c     # configs/patchcore.yaml (downloads WideResNet-50 weights once)
-  .venv/bin/python scripts/train_autoencoder.py --category $c   # configs/autoencoder.yaml
-done
+export INSPECTION_RUN=demo_v1
+.venv/bin/python scripts/train_patchcore.py --category bottle --run "$INSPECTION_RUN"
+.venv/bin/python scripts/train_autoencoder.py --category bottle --run "$INSPECTION_RUN"
+.venv/bin/streamlit run app/streamlit_app.py
 ```
-Results go to `results/benchmark_v1/` (committed), checkpoints, memory banks and test maps to `artifacts/benchmark_v1/`. An existing result is never replaced without `--overwrite`.
 
-Then the decision, robustness and latency experiments (each writes under `results/`):
-```bash
-.venv/bin/python scripts/calibrate.py     # calibration_v1: conformal policies (seconds, no GPU)
-.venv/bin/python scripts/robustness.py    # robustness_v1: 12 perturbations x 2 detectors x 3 categories (about 6 min)
-.venv/bin/python scripts/latency.py       # latency_v1: end-to-end inspection time, GPU and CPU
-```
+Set `INSPECTION_RUN` in the launch shell whenever you want that separate live run. Its model and scores
+are in `artifacts/demo_v1/` and `results/demo_v1/`. The Performance tab and Saved scores continue to
+show the committed benchmark. For the original experiments see the [technical report](docs/technical_report.md).
+Keep the original results intact and use separate run names for new experiments.
 
 Run `source scripts/env.sh` in **every new terminal**. Among other things it sets `OMP_NUM_THREADS` to the container CPU quota. Without it PyTorch spawns one thread per host core and CPU operations run about 14× slower (measured in Phase 0).
 
@@ -117,7 +130,7 @@ app/            Streamlit application (streamlit_app.py) and its display helpers
 docs/           technical report and interview guide
 scripts/        environment setup, diagnostics, CLI entry points
 tests/          pytest suite
-artifacts/      checkpoints, memory banks, indexes (git-ignored, synced to S3)
+artifacts/      checkpoints, memory banks, indexes (git-ignored)
 results/        small metric summaries (committed); figures git-ignored
 ```
 
@@ -127,7 +140,7 @@ results/        small metric summaries (committed); figures git-ignored
 |---|---|---|
 | Code, configs, docs, small result summaries | Git remote | yes |
 | Repo working copy, dataset, current artifacts | `~/work` persistent volume (9.8 GB) | yes, until the service is **deleted** |
-| Dataset archive, checkpoints, memory banks, figures | S3 (SSP Cloud MinIO), private | yes |
+| Optional backup of data and artifacts | Private S3 if configured | Only after a verified upload |
 | venv, uv cache, model weights (HF / torch hub) | `~/.venvs`, `~/.cache` (container disk) | no, rebuilt by `setup_env.sh` / re-downloaded |
 
 ## Data and license

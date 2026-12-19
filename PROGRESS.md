@@ -15,6 +15,7 @@ Phases follow the roadmap revised on 2026-12-12 (PROJECT_PLAN.md §4.2). Earlier
 | E. Calibration and decisions (`05_calibration.ipynb`) | ✅ complete and verified (2026-12-12) |
 | D. Robustness (`robustness_v1`, `06_robustness.ipynb`) | ✅ complete and verified (2026-12-12) |
 | F. Streamlit app (`app/streamlit_app.py`), latency, docs | ✅ complete and verified (2026-12-12); UI refined (2026-12-12 evening) |
+| Demo replay and offline export | Verified on CPU and in Chromium (2026-12-19) |
 
 ## How to resume in a new session
 
@@ -27,6 +28,22 @@ for c in bottle metal_nut transistor; do .venv/bin/python scripts/prepare_data.p
 Then read the latest entry below and its "Next step".
 
 ---
+
+## 2026-12-19 · Demo preparation
+
+- [Verified] The complete system reached main in PR #1. Corrected the stale branch note. The demo branch uses
+  the saved benchmark and leaves the models, scores, thresholds, split manifests and notebooks unchanged.
+- [Verified] Checked both detectors against all 298 test paths. Recomputed image AUROC and AP from saved scores,
+  matching each product to four decimals. Replayed all three policies and matched every saved decision count.
+- [Verified] Streamlit now offers read-only replay without weights. Checked light and dark themes and a narrow
+  layout in Chromium. Fixed chart clipping, the binary legend, border outlines and stale same-name uploads.
+  A tiny temporary autoencoder exercised the live upload path and CSV logging.
+- [Verified] Built the private offline HTML from notebook 04. Tested 12 cases × 3 policies offline in Chromium.
+  See [demo notes](docs/demo.md). The export is not tracked.
+- [Verified] CPU pytest with Python 3.12 and PyTorch 2.15 CPU yielded 64 passed and 11 skipped. Seven tests
+  require the original data or app setup, two detector tests need artifacts, and two require CUDA.
+- [Open] Next step for a live presentation is a smoke test with real weights and images on the prepared machine.
+  No live benchmark or GPU timing was run here.
 
 ## 2026-12-12 (evening): app UI refinement for demonstration [verified]
 
